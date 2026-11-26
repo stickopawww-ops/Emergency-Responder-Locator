@@ -52,8 +52,20 @@ class ApiController {
     @Transactional
     ResponseEntity<?> registerResponder(@Valid @RequestBody RegisterRequest body) {
         String phone = PhoneNumbers.normalizeRequired(body.phone());
-        if (responders.existsByPhone(phone)) throw conflict("That mobile number is already registered.");
-        Responder responder = new Responder();
+        Responder responder = responders.findByPhone(phone).orElse(null);
+        if (responder != null) {
+            if (!responder.active) {
+                throw conflict("This mobile number belongs to a deactivated account. Contact an administrator to reactivate it.");
+            }
+            if (!"REJECTED".equals(responder.approvalStatus)) {
+                throw conflict("That mobile number is already registered.");
+            }
+            expireChallenges(responder.id, "RESPONDER_VERIFY");
+            revokeSessions("RESPONDER", responder.id);
+            revokeSessions("PASSWORD_RESET", responder.id);
+        } else {
+            responder = new Responder();
+        }
         responder.fullName = body.fullName().trim();
         responder.phone = phone;
         responder.passwordHash = passwords.encode(body.password());
@@ -61,8 +73,10 @@ class ApiController {
         responder.unitName = clean(body.unitName());
         responder.baseStation = clean(body.baseStation());
         responder.approvalStatus = "PENDING";
+        responder.rejectionReason = null;
         responder.availability = "OFF_DUTY";
         responder.phoneVerified = false;
+        responder.active = true;
         responders.save(responder);
         OtpChallenge challenge = newChallenge("RESPONDER_VERIFY", responder.id, phone,
             "Your Cebu Emergency Finder verification code is ");
@@ -350,8 +364,8 @@ class ApiController {
 
     @GetMapping("/admin/responders")
     List<Map<String, Object>> adminResponders(HttpServletRequest request) {
-        AdminUser admin = requireAdmin(request);
-        return responders.findByActiveTrueOrderByIdAsc().stream().map(this::responderView).toList();
+        requireAdmin(request);
+        return responders.findAllByOrderByIdAsc().stream().map(this::responderView).toList();
     }
 
     @PostMapping("/admin/responders")
@@ -400,7 +414,12 @@ class ApiController {
         if (!Set.of("APPROVED", "REJECTED").contains(status)) {
             throw badRequest("Approval status must be APPROVED or REJECTED.");
         }
+        String rejectionReason = clean(body.rejectionReason());
+        if ("REJECTED".equals(status) && rejectionReason == null) {
+            throw badRequest("A rejection reason is required.");
+        }
         responder.approvalStatus = status;
+        responder.rejectionReason = "REJECTED".equals(status) ? rejectionReason : null;
         recordAudit(admin, status + "_RESPONDER_APPLICATION", "RESPONDER", responder.id);
         return responderView(responder);
     }
@@ -430,6 +449,18 @@ class ApiController {
         return ResponseEntity.noContent().build();
     }
 
+    @PatchMapping("/admin/responders/{id}/reactivate")
+    @Transactional
+    Map<String, Object> reactivateResponder(HttpServletRequest request, @PathVariable Long id) {
+        AdminUser admin = requireAdmin(request);
+        Responder responder = responders.findById(id).orElseThrow(() -> notFound("Responder not found."));
+        if (responder.active) throw conflict("This responder account is already active.");
+        responder.active = true;
+        responder.availability = "OFF_DUTY";
+        recordAudit(admin, "REACTIVATE_RESPONDER", "RESPONDER", responder.id);
+        return responderView(responder);
+    }
+
     private OtpChallenge newChallenge(String purpose, Long subjectId, String phone, String message) {
         OtpChallenge challenge = new OtpChallenge();
         challenge.id = UUID.randomUUID().toString();
@@ -438,11 +469,17 @@ class ApiController {
         challenge.expiresAt = Instant.now().plus(Duration.ofMinutes(5));
         challenge.attempts = 0;
         challenge.lastSentAt = Instant.now();
-        String code = String.format("%04d", random.nextInt(10_000));
+        String code = String.valueOf(random.nextInt(900_000) + 100_000);
         challenge.codeHash = passwords.encode(code);
         challenges.save(challenge);
         if (phone != null) sms.send(phone, message + code + ".");
         return challenge;
+    }
+
+    private void expireChallenges(Long subjectId, String purpose) {
+        Instant now = Instant.now();
+        challenges.findBySubjectIdAndPurpose(subjectId, purpose)
+            .forEach(challenge -> challenge.expiresAt = now);
     }
 
     private OtpChallenge verifyCode(String id, String code, String purpose) {
@@ -540,7 +577,13 @@ class ApiController {
         view.put("unitName", responder.unitName);
         view.put("baseStation", responder.baseStation);
         view.put("approvalStatus", responder.approvalStatus);
+        view.put("rejectionReason", responder.rejectionReason);
         view.put("availability", responder.availability);
+        view.put("active", responder.active);
+        view.put("accountStatus", !responder.active ? "DEACTIVATED"
+            : "REJECTED".equals(responder.approvalStatus) ? "REJECTED"
+            : "PENDING".equals(responder.approvalStatus)
+                ? (responder.phoneVerified ? "VERIFIED" : "PENDING") : "ACTIVE");
         return view;
     }
 
@@ -626,7 +669,7 @@ class ApiController {
         @Size(max = 160) String unitName,
         @Size(max = 240) String baseStation
     ) {}
-    record VerifyRequest(@NotBlank String challengeId, @NotBlank @Pattern(regexp = "\\d{4}") String code) {}
+    record VerifyRequest(@NotBlank String challengeId, @NotBlank @Pattern(regexp = "\\d{6}") String code) {}
     record ChallengeRequest(@NotBlank String challengeId) {}
     record LoginRequest(@NotBlank String phone, @NotBlank String password) {}
     record PhoneRequest(@NotBlank String phone) {}
@@ -655,5 +698,5 @@ class ApiController {
         @Size(max = 240) String baseStation,
         String availability
     ) {}
-    record ApprovalRequest(@NotBlank String status) {}
+    record ApprovalRequest(@NotBlank String status, @Size(max = 500) String rejectionReason) {}
 }

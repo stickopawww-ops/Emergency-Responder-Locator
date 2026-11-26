@@ -31,6 +31,9 @@ public class Responder {
     @Column(nullable = false, length = 20)
     String approvalStatus = "PENDING";
 
+    @Column(length = 500)
+    String rejectionReason;
+
     @Column(nullable = false, length = 20)
     String availability = "OFF_DUTY";
 

@@ -1,6 +1,7 @@
 package com.cebu.emergency;
 
 import java.util.Map;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -15,6 +16,12 @@ class ApiExceptionHandler {
     ResponseEntity<Map<String, String>> handleApiError(ResponseStatusException exception) {
         return ResponseEntity.status(exception.getStatusCode())
             .body(Map.of("message", exception.getReason() == null ? "The request could not be completed." : exception.getReason()));
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ResponseEntity<Map<String, String>> handleConcurrentUpdate(OptimisticLockingFailureException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+            .body(Map.of("message", "Someone else changed this record at the same time. Reload and try again."));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

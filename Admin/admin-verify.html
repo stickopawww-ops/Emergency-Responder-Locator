@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Admin Sign In | Cebu Emergency Help</title>
+    <link rel="stylesheet" href="admin-signin.css">
+    <link rel="stylesheet" href="admin-verify.css">
+</head>
+<body>
+    <main class="login-screen">
+        <header class="header">
+            <svg class="shield-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M12 2.5L4.5 5.5V11C4.5 16 7.7 19.5 12 21.5C16.3 19.5 19.5 16 19.5 11V5.5L12 2.5Z"
+                    stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+            <span class="brand-name">Cebu Emergency Help</span>
+            <span class="admin-badge">ADMIN</span>
+        </header>
+
+        <section class="login-content">
+            <h1>Verify admin sign in</h1>
+            <p class="description">
+                Enter the 6-digit code sent to <strong id="maskedPhone"></strong>.
+            </p>
+
+            <form id="verifyForm">
+                <div class="otp" aria-label="Six-digit verification code">
+                    <input type="text" maxlength="6" inputmode="numeric" aria-label="Digit 1" autocomplete="one-time-code">
+                    <input type="text" maxlength="1" inputmode="numeric" aria-label="Digit 2">
+                    <input type="text" maxlength="1" inputmode="numeric" aria-label="Digit 3">
+                    <input type="text" maxlength="1" inputmode="numeric" aria-label="Digit 4">
+                    <input type="text" maxlength="1" inputmode="numeric" aria-label="Digit 5">
+                    <input type="text" maxlength="1" inputmode="numeric" aria-label="Digit 6">
+                </div>
+                <button type="submit" class="signin-button">Verify code</button>
+                <p id="message" role="status" aria-live="polite"></p>
+                <button type="button" class="forgot-button" id="resendCode">Resend code</button>
+            </form>
+        </section>
+
+        <footer class="footer">The code expires after five minutes.</footer>
+    </main>
+    <script src="../api-client.js"></script>
+    <script src="admin-verify.js"></script>
+</body>
+</html>

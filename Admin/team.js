@@ -38,7 +38,30 @@ async function render() {
       const badge = document.createElement("span");
       badge.className = `badge ${responder.availability.toLowerCase()}`;
       badge.textContent = responder.availability.replace("_", " ");
-      card.append(heading, location, badge);
+      const accountStatus = document.createElement("span");
+      accountStatus.className = `badge ${responder.accountStatus.toLowerCase()}-account`;
+      accountStatus.textContent = responder.accountStatus;
+      card.append(heading, location, badge, accountStatus);
+      if (!responder.active) {
+        const reactivateButton = document.createElement("button");
+        reactivateButton.type = "button";
+        reactivateButton.className = "reactivate-btn";
+        reactivateButton.textContent = "Reactivate";
+        reactivateButton.addEventListener("click", async () => {
+          reactivateButton.disabled = true;
+          try {
+            await EmergencyApi.request(`/api/admin/responders/${responder.id}/reactivate`, {
+              method: "PATCH",
+              role: "admin"
+            });
+            await render();
+          } catch (error) {
+            window.alert(error.message);
+            reactivateButton.disabled = false;
+          }
+        });
+        card.append(reactivateButton);
+      }
       list.append(card);
     });
   } catch (error) {

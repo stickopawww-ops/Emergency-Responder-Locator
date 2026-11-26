@@ -41,5 +41,9 @@ public class Incident {
     @Column(nullable = false)
     Instant updatedAt = Instant.now();
 
+    /** Optimistic lock: a concurrent update (for example two admins assigning the same incident) fails with 409. */
+    @Version
+    long version;
+
     protected Incident() {}
 }

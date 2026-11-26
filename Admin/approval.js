@@ -43,11 +43,26 @@ async function loadApprovals() {
 }
 
 async function updateApproval(id, status, card) {
+    let rejectionReason;
+    if (status === "REJECTED") {
+        rejectionReason = window.prompt("Enter the reason for rejecting this application:");
+        if (rejectionReason === null) return;
+        rejectionReason = rejectionReason.trim();
+        if (!rejectionReason) {
+            window.alert("A rejection reason is required.");
+            return;
+        }
+        if (rejectionReason.length > 500) {
+            window.alert("The rejection reason must be 500 characters or fewer.");
+            return;
+        }
+    }
+
     try {
         await EmergencyApi.request(`/api/admin/approvals/${id}`, {
             method: "PATCH",
             role: "admin",
-            body: { status }
+            body: status === "REJECTED" ? { status, rejectionReason } : { status }
         });
         card.remove();
         if (!approvalList.children.length) {

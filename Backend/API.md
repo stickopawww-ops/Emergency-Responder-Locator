@@ -7,14 +7,14 @@ Base URL: `http://localhost:8080`. JSON is used unless noted. Authenticated requ
 ### Admin
 
 - `POST /api/admin/auth/login` — body `{ "email": "admin@example.gov", "password": "..." }`; returns `{ "challengeId", "maskedPhone", "expiresInSeconds" }`.
-- `POST /api/admin/auth/verify` — body `{ "challengeId": "...", "code": "1234" }`; returns `{ "token", "admin": { "id", "email", "phoneSuffix", "fullName" } }`.
+- `POST /api/admin/auth/verify` — body `{ "challengeId": "...", "code": "123456" }`; returns `{ "token", "admin": { "id", "email", "phoneSuffix", "fullName" } }`.
 - `POST /api/admin/auth/resend` — body `{ "challengeId": "..." }`; returns a new challenge. Resends are throttled.
 - `GET /api/admin/auth/me` — authenticated admin profile.
 - `POST /api/admin/auth/logout` — revokes the current admin session; returns `204`.
 
 ### Responder
 
-- `POST /api/auth/responders/register` — body `{ "fullName", "phone", "password", "unitType", "unitName", "baseStation" }`; `phone` is required and accepts Philippine mobile format such as `+639916542601` or `09916542601`; creates a pending account and sends a 4-digit verification code; returns `201` and a challenge.
+- `POST /api/auth/responders/register` — body `{ "fullName", "phone", "password", "unitType", "unitName", "baseStation" }`; `phone` is required and accepts Philippine mobile format such as `+639916542601` or `09916542601`; creates a pending account and sends a 6-digit verification code; rejected responders may reapply with the same phone number, while deactivated accounts require admin reactivation; returns `201` and a challenge.
 - `POST /api/auth/responders/verify` — body `{ "challengeId", "code" }`; verifies the phone and returns `{ "token", "responder" }`. A pending responder can use this token to check approval status.
 - `POST /api/auth/responders/login` — body `{ "phone", "password" }`; `phone` is required and uses the same Philippine mobile-number normalization; only verified and approved responder accounts can sign in.
 - `POST /api/auth/responders/password-reset/request` — body `{ "phone" }`; requests a reset code without disclosing whether the account exists.
@@ -38,10 +38,11 @@ Base URL: `http://localhost:8080`. JSON is used unless noted. Authenticated requ
 - `GET /api/admin/incidents` — incident history.
 - `POST /api/admin/incidents/{id}/assign` — body `{ "responderId": 123 }`; if omitted/null, assigns the first available unit. Returns `409` if none is available.
 - `PATCH /api/admin/incidents/{id}/status` — body `{ "status": "OPEN|ASSIGNED|RESOLVED|CANCELLED" }`.
-- `GET /api/admin/responders` — responder accounts/units.
+- `GET /api/admin/responders` — all responder accounts/units, including deactivated ones; each includes `accountStatus` (`PENDING`, `VERIFIED`, `REJECTED`, `ACTIVE`, or `DEACTIVATED`).
+- `PATCH /api/admin/responders/{id}/reactivate` — reactivates a deactivated responder account; it returns to off-duty availability.
 - `POST /api/admin/responders` — adds a responder unit; body `{ "fullName", "phone", "unitType", "unitName", "baseStation", "availability" }`. `phone` is optional for manually managed units (the current admin screen does not collect it).
 - `GET /api/admin/approvals` — pending registrations.
-- `PATCH /api/admin/approvals/{id}` — body `{ "status": "APPROVED|REJECTED" }`.
+- `PATCH /api/admin/approvals/{id}` — body `{ "status": "APPROVED|REJECTED", "rejectionReason": "..." }`; a reason is required when rejecting an application and is shown to the responder before reapplication.
 - `PATCH /api/admin/responders/{id}/availability` — body `{ "availability": "AVAILABLE|BUSY|BREAK|OFF_DUTY" }`.
 - `DELETE /api/admin/responders/{id}` — deactivates the unit; data is retained.
 

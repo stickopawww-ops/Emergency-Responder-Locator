@@ -121,6 +121,46 @@ body {
     border: 1.5px solid #333;
 }
 
+.active-account,
+.verified-account,
+.pending-account,
+.rejected-account,
+.deactivated-account {
+    margin-left: 6px;
+}
+
+.active-account {
+    background: #e7f5e8;
+    color: #1a7a2e;
+}
+
+.pending-account {
+    background: #fff3cd;
+    color: #755b00;
+}
+
+.verified-account {
+    background: #e5efff;
+    color: #214f91;
+}
+
+.rejected-account,
+.deactivated-account {
+    background: #fce8e8;
+    color: #9b1c1c;
+}
+
+.reactivate-btn {
+    display: block;
+    margin-top: 10px;
+    border: 0;
+    border-radius: 6px;
+    background: #111;
+    color: #fff;
+    padding: 8px 12px;
+    cursor: pointer;
+}
+
 .empty {
     text-align: center;
     padding: 40px 10px;

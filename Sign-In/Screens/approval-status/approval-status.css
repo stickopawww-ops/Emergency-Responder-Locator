@@ -171,6 +171,19 @@ body{
     border:2px solid #111;
 }
 
+#reapplyButton{
+    display:block;
+    margin-top:14px;
+    text-align:center;
+    color:#111;
+    font-size:14px;
+    font-weight:600;
+}
+
+#reapplyButton.hidden{
+    display:none;
+}
+
 #logoutButton{
     display:block;
     text-align:center;

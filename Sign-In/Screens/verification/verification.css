@@ -70,7 +70,7 @@ body{
 
 .otp{
     display:flex;
-    gap:21px;
+    gap:10px;
     margin-bottom:28px;
     justify-content:center;
 }
@@ -78,9 +78,9 @@ body{
 .otp input{
     flex:1;
     min-width:0;
-    max-width:65px;
-    width:65px;
-    height:65px;
+    max-width:54px;
+    width:54px;
+    height:54px;
     border:1px solid #7B7B7B;
     border-radius:4px;
     background:#ffffff;
