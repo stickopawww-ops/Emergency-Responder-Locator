@@ -25,7 +25,8 @@
       response = await fetch(`${baseUrl}${path}`, {
         method: options.method || "GET",
         headers,
-        body
+        body,
+        signal: options.signal
       });
     } catch (error) {
       throw new Error("Cannot connect to the server. Check that the backend is running.");
