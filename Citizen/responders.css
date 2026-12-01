@@ -106,9 +106,14 @@ button {
   border: 0;
   border-radius: 10px;
   background: #d9d9d9;
+<<<<<<< HEAD
   color: #111111;
   font-size: 14px;
   line-height: 1;
+=======
+  color: #141414;
+  font-size: 16px;
+>>>>>>> ede7a1c0828b5727c7481f5e1fac63791f3add87
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
@@ -232,8 +237,15 @@ button {
 }
 
 .responder-card .call-btn {
+<<<<<<< HEAD
   width: 64px;
   height: 40px;
+=======
+  flex: 0 0 80px;
+  min-width: 80px;
+  min-height: 48px;
+  padding: 0 12px;
+>>>>>>> ede7a1c0828b5727c7481f5e1fac63791f3add87
   border: 0;
   border-radius: 12px;
   background: var(--navy);
@@ -245,12 +257,16 @@ button {
 }
 
 .responder-card .call-btn:active {
+<<<<<<< HEAD
   background: #29246c;
 }
 
 .responder-card .call-btn:disabled {
   cursor: wait;
   opacity: 0.7;
+=======
+  transform: scale(0.96);
+>>>>>>> ede7a1c0828b5727c7481f5e1fac63791f3add87
 }
 
 .responder-card[hidden] {
@@ -336,10 +352,34 @@ button {
   }
 
   .responder-card {
+<<<<<<< HEAD
     grid-template-columns: 40px minmax(0, 1fr) 52px;
     gap: 4px;
     padding-right: 12px;
     padding-left: 4px;
+=======
+    gap: 8px;
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .responder-card .fire-icon {
+    flex-basis: 30px;
+    width: 30px;
+  }
+
+  .responder-card .fire-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  .responder-card .station-info h2 {
+    font-size: 14px;
+  }
+
+  .responder-card .station-location {
+    font-size: 8px;
+>>>>>>> ede7a1c0828b5727c7481f5e1fac63791f3add87
   }
 
   .responder-card .call-btn {

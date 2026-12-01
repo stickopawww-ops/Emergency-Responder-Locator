@@ -7,14 +7,14 @@ Base URL: `http://localhost:8080`. JSON is used unless noted. Authenticated requ
 ### Admin
 
 - `POST /api/admin/auth/login` — body `{ "email": "admin@example.gov", "password": "..." }`; returns `{ "challengeId", "maskedPhone", "expiresInSeconds" }`.
-- `POST /api/admin/auth/verify` — body `{ "challengeId": "...", "code": "1234" }`; returns `{ "token", "admin": { "id", "email", "phoneSuffix", "fullName" } }`.
+- `POST /api/admin/auth/verify` — body `{ "challengeId": "...", "code": "123456" }`; returns `{ "token", "admin": { "id", "email", "phoneSuffix", "fullName" } }`.
 - `POST /api/admin/auth/resend` — body `{ "challengeId": "..." }`; returns a new challenge. Resends are throttled.
 - `GET /api/admin/auth/me` — authenticated admin profile.
 - `POST /api/admin/auth/logout` — revokes the current admin session; returns `204`.
 
 ### Responder
 
-- `POST /api/auth/responders/register` — body `{ "fullName", "phone", "password", "unitType", "unitName", "baseStation" }`; `phone` is required and accepts Philippine mobile format such as `+639916542601` or `09916542601`; creates a pending account and sends a 4-digit verification code; returns `201` and a challenge.
+- `POST /api/auth/responders/register` — body `{ "fullName", "phone", "password", "unitType", "unitName", "baseStation" }`; `phone` is required and accepts Philippine mobile format such as `+639916542601` or `09916542601`; creates a pending account and sends a 6-digit verification code; returns `201` and a challenge.
 - `POST /api/auth/responders/verify` — body `{ "challengeId", "code" }`; verifies the phone and returns `{ "token", "responder" }`. A pending responder can use this token to check approval status.
 - `POST /api/auth/responders/resend` — body `{ "challengeId" }`; sends a new verification code for an **unverified** account, even if the previous code has expired, and returns a new challenge (use the new `challengeId` from now on). The old challenge stops working. Throttled to one code per 60 seconds per account (`409` otherwise).
 - `POST /api/auth/responders/verification/request` — body `{ "phone", "password" }`; same as `resend` for a user who no longer has the `challengeId` (closed tab, new device). The password must be correct (`401` otherwise) and no SMS is sent on failure. `409` if the number is already verified or a code was sent in the last 60 seconds.

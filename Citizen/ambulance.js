@@ -70,7 +70,11 @@ async function initFrame2() {
   // Render Bottom Nav
   const bottomNav = document.getElementById('bottomNav');
   bottomNav.innerHTML = `
+<<<<<<< HEAD
     <a class="nav-item active" href="citizen.html">${ICONS.navFind}<span>Find</span></a>
+=======
+    <a class="nav-item active" href="citizen.html" aria-current="page">${ICONS.navFind}<span>Find</span></a>
+>>>>>>> ede7a1c0828b5727c7481f5e1fac63791f3add87
     <a class="nav-item" href="responders.html">${ICONS.navResponder}<span>Responder</span></a>
     <a class="nav-item" href="log.html">${ICONS.navLog}<span>Log</span></a>
   `;
