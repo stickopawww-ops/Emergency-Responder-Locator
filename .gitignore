@@ -7,3 +7,13 @@ backend-responder/*.log
 .vscode/
 .DS_Store
 Thumbs.db
+# Dependencies
+node_modules/
+*.db
+
+# Environment variables
+.env
+.env.*
+
+# Logs
+npm-debug.log*

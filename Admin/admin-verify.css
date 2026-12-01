@@ -1,0 +1,36 @@
+.otp {
+    display: flex;
+    justify-content: space-between;
+    gap: 7px;
+    margin: 22px 0;
+}
+
+.otp input {
+    width: 44px;
+    height: 48px;
+    min-width: 0;
+    border: 1.5px solid #858585;
+    border-radius: 8px;
+    background: #f9f6fc;
+    color: #100e49;
+    font: 700 20px Inter, Helvetica, sans-serif;
+    text-align: center;
+}
+
+.otp input:focus {
+    outline: 2px solid #168bff;
+    border-color: #168bff;
+}
+
+#message {
+    min-height: 18px;
+    margin-top: 10px;
+    color: #9b1c1c;
+    font-size: 12px;
+}
+
+@media screen and (max-width: 360px) {
+    .otp input {
+        width: 38px;
+    }
+}

@@ -20,6 +20,7 @@ async function loadIncidentLog() {
     });
     const emptyState = content.querySelector(".empty-state");
     if (!incidents.length) return;
+    content.classList.add("has-incidents");
     if (emptyState) emptyState.remove();
 
     incidents.forEach((incident) => {

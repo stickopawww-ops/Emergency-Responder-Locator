@@ -16,6 +16,13 @@
 <link rel="stylesheet"
 href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
 
+<input type="email" id="email" placeholder="Email">
+
+<input type="password" id="password" placeholder="Password">
+
+<button onclick="loginUser()">Login</button>
+
+<script src="js/login.js"></script>
 </head>
 
 <body>
@@ -42,7 +49,7 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
 
 <div class="otp">
 
-<input type="text" maxlength="1" inputmode="numeric" aria-label="Digit 1">
+<input type="text" maxlength="6" inputmode="numeric" aria-label="Digit 1" autocomplete="one-time-code">
 
 <input type="text" maxlength="1" inputmode="numeric" aria-label="Digit 2">
 

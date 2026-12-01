@@ -17,6 +17,8 @@
 
     <properties>
         <java.version>25</java.version>
+        <!-- Only affects `mvn spring-boot:run`. A packaged jar must be started with SPRING_PROFILES_ACTIVE set. -->
+        <spring-boot.run.profiles>dev</spring-boot.run.profiles>
     </properties>
 
     <dependencies>

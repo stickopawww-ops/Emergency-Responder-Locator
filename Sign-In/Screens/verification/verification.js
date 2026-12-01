@@ -18,11 +18,18 @@ inputs.forEach((input,index)=>{
 
     input.addEventListener("input",()=>{
 
-        input.value=input.value.replace(/[^0-9]/g,'');
+        const digits = input.value.replace(/\D/g, "").slice(0, inputs.length - index);
+        if (digits.length > 1) {
+            [...inputs].slice(index, index + digits.length).forEach((target, offset) => {
+                target.value = digits[offset];
+            });
+        } else {
+            input.value = digits;
+        }
         message.textContent = "";
 
-        if(input.value && index<inputs.length-1){
-            inputs[index+1].focus();
+        if (digits && index < inputs.length - 1) {
+            inputs[Math.min(index + digits.length, inputs.length - 1)].focus();
         }
 
     });
@@ -93,5 +100,39 @@ document.querySelector(".verify").onclick = async () => {
     } catch (error) {
         message.textContent = error.message;
     }
+    async function loginUser() {
+
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
+
+    try {
+
+        const response = await fetch(
+            "http://localhost:8080/api/auth/login",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    email: email,
+                    password: password
+                })
+            }
+        );
+
+        const result = await response.text();
+
+        alert(result);
+
+    } catch (error) {
+
+        console.error("Connection error:", error);
+        alert("Cannot connect to the backend.");
+
+    }
+}
 
 };

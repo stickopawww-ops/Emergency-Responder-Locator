@@ -7,12 +7,15 @@ const step3 = document.getElementById("step3");
 const startButton = document.getElementById("startButton");
 const advanceStatusButton = document.getElementById("advanceStatusButton");
 const contactButton = document.getElementById("contactButton");
+const reapplyButton = document.getElementById("reapplyButton");
 const logoutButton = document.getElementById("logoutButton");
 const statusMessage = document.getElementById("statusMessage");
+let applicationRejectionReason = null;
 
 function setStatus(status) {
     [step1, step2, step3].forEach((step) => step.classList.remove("completed"));
     startButton.classList.add("hidden");
+    reapplyButton.classList.add("hidden");
     advanceStatusButton.classList.remove("hidden");
     advanceStatusButton.disabled = false;
     advanceStatusButton.textContent = "Refresh status";
@@ -33,9 +36,12 @@ function setStatus(status) {
 
     if (status === "rejected") {
         pageTitle.textContent = "Application not approved";
-        pageDescription.textContent = "Your registration was not approved. Contact the city emergency administration for next steps.";
+        pageDescription.textContent = applicationRejectionReason
+            ? `Reason: ${applicationRejectionReason} You may submit a new application after addressing this.`
+            : "You may submit a new application after addressing the reason for rejection. Contact the city emergency administration if you need clarification.";
         headerIcon.className = "fa-regular fa-circle-xmark";
         advanceStatusButton.textContent = "Check again";
+        reapplyButton.classList.remove("hidden");
         return;
     }
 
@@ -58,11 +64,13 @@ async function loadApprovalStatus() {
         document.getElementById("unitType").textContent = `${responder.unitType || "Responder"} unit`;
         document.getElementById("unitName").textContent = responder.unitName || "Unit name not provided";
         document.getElementById("unitLocation").textContent = responder.baseStation || "Base station not provided";
+        applicationRejectionReason = responder.rejectionReason || null;
         localStorage.setItem("responderApprovalStatus", responder.approvalStatus.toLowerCase());
         setStatus(responder.approvalStatus.toLowerCase());
     } catch (error) {
         statusMessage.textContent = error.message;
-        if (error.message.includes("Sign in required")) {
+        if (error.status === 401 || error.message === "Authentication is required."
+          || error.message === "Session is invalid or expired.") {
             sessionStorage.removeItem("responderAuthToken");
             window.location.replace("../responder-sign-in/sign-in.html");
         }
