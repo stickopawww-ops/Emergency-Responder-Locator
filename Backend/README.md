@@ -6,10 +6,10 @@ Spring Boot 3.5 / Java 25 backend for the static HTML/CSS/JavaScript frontend in
 
 Requirements: Java 25+ and Maven 3.9+.
 
-From PowerShell:
+From PowerShell at the repository root:
 
 ```powershell
-cd C:\Users\catherine.emia\Desktop\Backend
+Set-Location .\Backend
 $env:BOOTSTRAP_ADMIN_ENABLED = "true"
 $env:BOOTSTRAP_ADMIN_EMAIL = "admin@example.gov"
 $env:BOOTSTRAP_ADMIN_PASSWORD = "replace-with-a-unique-12-character-password"
@@ -20,6 +20,13 @@ mvn spring-boot:run
 ```
 
 The development profile uses a file-backed H2 database (`emergency-db`) and runs schema migrations automatically. Development responder sample records are seeded once into that database. There are no default admin credentials or fixed OTPs. In `dev`, one-time codes are printed to the backend terminal; use a Philippine number format for accounts.
+
+For local sign-in testing, `dev` also seeds one approved, verified responder account:
+
+- Mobile number: `9991112222` (or `+639991112222`)
+- Password: `ResponderDemo2026!`
+
+These are development-only credentials. Override them with `DEV_RESPONDER_PHONE` and `DEV_RESPONDER_PASSWORD`; never use them in production.
 
 Serve `Emergency-Responder-Locator` with VS Code Live Server on port 5500 and open `index.html`. The frontend calls `http://localhost:8080`; change `baseUrl` in its `api-client.js` when using a different backend address. Do not open the frontend through `file://`.
 
