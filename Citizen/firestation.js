@@ -1,4 +1,5 @@
-
+console.log("FIRESTATION JS LOADED");
+console.log("Loading fire stations function started");
 // BACK BUTTON
 function goBack() {
   window.history.back();

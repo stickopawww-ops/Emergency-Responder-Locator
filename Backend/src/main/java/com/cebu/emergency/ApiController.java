@@ -370,11 +370,7 @@ class ApiController {
     @GetMapping("/admin/responders")
     List<Map<String, Object>> adminResponders(HttpServletRequest request) {
         requireAdmin(request);
-<<<<<<< HEAD
         return responders.findAllByOrderByIdAsc().stream().map(this::responderView).toList();
-=======
-        return responders.findByActiveTrueOrderByIdAsc().stream().map(this::responderView).toList();
->>>>>>> ede7a1c0828b5727c7481f5e1fac63791f3add87
     }
 
     @PostMapping("/admin/responders")
@@ -478,11 +474,7 @@ class ApiController {
         challenge.expiresAt = Instant.now().plus(Duration.ofMinutes(5));
         challenge.attempts = 0;
         challenge.lastSentAt = Instant.now();
-<<<<<<< HEAD
-        String code = String.valueOf(random.nextInt(900_000) + 100_000);
-=======
         String code = String.format("%06d", random.nextInt(1_000_000));
->>>>>>> ede7a1c0828b5727c7481f5e1fac63791f3add87
         challenge.codeHash = passwords.encode(code);
         challenges.save(challenge);
         if (phone != null) sms.send(phone, message + code + ".");

@@ -8,7 +8,8 @@
   <link rel="stylesheet" href="firestation.css" />
   <link rel="stylesheet" href="citizen-shell.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-  <script src="firestation.js" defer></script>
+  <script src="../api-client.js" defer></script>
+<script src="firestation.js" defer></script>
 </head>
 <body>
 
@@ -75,65 +76,14 @@
       Preferred Fire Station (Central, Cebu)
     </div>
 
-    <!-- FIRE STATION LIST -->
-    <div class="firestation-list">
+<!-- FIRE STATION LIST -->
+<div class="firestation-list" id="firestationList">
+  <p class="feedback" aria-live="polite">
+    Loading fire stations...
+  </p>
+</div>
 
-      <!-- FIRE STATION 1 -->
-      <div class="firestation-card">
-
-        <div class="icon-wrap">
-          <i class="fa-solid fa-fire" aria-hidden="true"></i>
-        </div>
-
-        <div class="card-text">
-          <h3>Fire Station 1</h3>
-          <span>Guadalupe Fire Station</span>
-
-          <div class="status-row">
-            <span class="status available">
-              <i class="fa-solid fa-circle"></i>
-              Available
-            </span>
-            <small>1.2 km</small>
-          </div>
-        </div>
-
-        <button class="call-btn"
-          onclick="callFireStation('Fire Station 1')">
-          Call
-        </button>
-
-      </div>
-
-      <!-- FIRE STATION 2 -->
-      <div class="firestation-card">
-
-        <div class="icon-wrap">
-          <i class="fa-solid fa-fire" aria-hidden="true"></i>
-        </div>
-
-        <div class="card-text">
-          <h3>Fire Station 2</h3>
-          <span>Central Cebu Fire Station</span>
-
-          <div class="status-row">
-            <span class="status busy">
-              <i class="fa-solid fa-circle"></i>
-              Busy
-            </span>
-            <small>1.8 km</small>
-          </div>
-        </div>
-
-        <button class="call-btn"
-          onclick="callFireStation('Fire Station 2')">
-          Call
-        </button>
-
-      </div>
-
-    </div>
-
+<p id="firestationFeedback" class="feedback" aria-live="polite" hidden></p>
     <!-- BOTTOM NAVIGATION -->
     <nav class="bottom-nav" aria-label="Main navigation">
 

@@ -143,14 +143,4 @@ responderList.addEventListener("click", async (event) => {
     button.disabled = false;
   }
 });
-<<<<<<< HEAD
-=======
-const logNav = document.querySelector('[data-nav="Log"]');
-if (logNav) {
-  logNav.addEventListener("click", () => {
-    window.location.href = "log.html";
-  });
-}
-
->>>>>>> ede7a1c0828b5727c7481f5e1fac63791f3add87
 loadResponders();

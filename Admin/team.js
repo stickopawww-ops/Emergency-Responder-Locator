@@ -48,9 +48,9 @@ async function render() {
       location.textContent = `${responder.unitType || "Responder"} · ${responder.baseStation || "No base station"}`;
 
       const badge = document.createElement("span");
-<<<<<<< HEAD
-      badge.className = `badge ${responder.availability.toLowerCase()}`;
-      badge.textContent = responder.availability.replace("_", " ");
+      const availability = responder.availability || "OFF_DUTY";
+      badge.className = `badge ${availability.toLowerCase()}`;
+      badge.textContent = availability.replace("_", " ");
       const accountStatus = document.createElement("span");
       accountStatus.className = `badge ${responder.accountStatus.toLowerCase()}-account`;
       accountStatus.textContent = responder.accountStatus;
@@ -75,12 +75,6 @@ async function render() {
         });
         card.append(reactivateButton);
       }
-=======
-      badge.className = `badge ${(responder.availability || "OFF_DUTY").toLowerCase()}`;
-      badge.textContent = (responder.availability || "OFF_DUTY").replace("_", " ");
-
-      card.append(heading, location, badge);
->>>>>>> ede7a1c0828b5727c7481f5e1fac63791f3add87
       list.append(card);
     });
 

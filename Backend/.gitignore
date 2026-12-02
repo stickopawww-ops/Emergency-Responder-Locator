@@ -2,3 +2,25 @@
 /emergency-db.mv.db
 /emergency-db.trace.db
 /.env
+# Node.js
+node_modules/
+
+# Database files
+*.db
+*.mv.db
+*.sqlite
+*.sqlite3
+
+# Environment variables
+.env
+.env.*
+
+# IDE
+.vscode/
+
+# Logs
+*.log
+
+# Build files
+target/
+dist/
