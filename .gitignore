@@ -9,6 +9,7 @@ backend-responder/*.log
 Thumbs.db
 # Dependencies
 node_modules/
+*.db
 
 # Environment variables
 .env

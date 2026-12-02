@@ -5,6 +5,10 @@ const togglePassword = document.getElementById("togglePassword");
 const message = document.getElementById("message");
 const forgotPassword = document.getElementById("forgotPassword");
 
+mobileNumber.addEventListener("input", () => {
+    mobileNumber.value = mobileNumber.value.replace(/\D/g, "").slice(0, 10);
+});
+
 forgotPassword.addEventListener("click", () => {
     const number = mobileNumber.value.replace(/\D/g, "");
     if (/^\d{10}$/.test(number)) {
@@ -24,7 +28,7 @@ togglePassword.addEventListener("click", function() {
 signinForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
-    const number = mobileNumber.value.trim();
+    const number = mobileNumber.value.replace(/\D/g, "");
 
     if (!/^[0-9]{10}$/.test(number)) {
         message.style.color = "red";
@@ -37,6 +41,11 @@ signinForm.addEventListener("submit", async function(event) {
         message.textContent = "Password must be at least 8 characters.";
         return;
     }
+
+    const submitButton = signinForm.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    submitButton.textContent = "Signing in...";
+    message.textContent = "";
 
     try {
         const result = await EmergencyApi.request("/api/auth/responders/login", {
@@ -54,6 +63,9 @@ signinForm.addEventListener("submit", async function(event) {
     } catch (error) {
         message.style.color = "red";
         message.textContent = error.message;
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Sign in";
     }
 });
 

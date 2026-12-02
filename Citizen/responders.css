@@ -129,7 +129,7 @@ button {
 .responder-card {
   display: grid;
   flex: 0 0 auto;
-  grid-template-columns: 57px minmax(0, 1fr) 64px;
+  grid-template-columns: 57px minmax(0, 1fr) 80px;
   align-items: center;
   gap: 5px;
   height: 64px;
@@ -362,7 +362,10 @@ button {
   }
 
   .responder-card .call-btn {
+    flex: none;
     width: 52px;
+    min-width: 0;
+    padding: 0 4px;
   }
 }
 

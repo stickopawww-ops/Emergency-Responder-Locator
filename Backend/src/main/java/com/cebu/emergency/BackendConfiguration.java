@@ -95,7 +95,12 @@ class BackendConfiguration {
 
     @Bean
     @Profile("dev")
-    ApplicationRunner seedDevelopmentResponders(ResponderRepository responders) {
+    ApplicationRunner seedDevelopmentResponders(
+        ResponderRepository responders,
+        PasswordEncoder passwordEncoder,
+        @Value("${app.dev-responder.phone}") String demoPhone,
+        @Value("${app.dev-responder.password}") String demoPassword
+    ) {
         return args -> {
             updateDevelopmentAmbulance(responders, "Cebu City Ambulance 1", "Ginatilan Ambulance 1",
                 "Ginatilan Rural Health Unit");
@@ -109,9 +114,23 @@ class BackendConfiguration {
                     sampleResponder("Barangay tanod", "Central Cebu Tanod Unit", "Cebu City", "AVAILABLE")
                 ));
             }
+
             if (!responders.existsByUnitName("Ginatilan Ambulance 2")) {
                 responders.save(sampleResponder("Medical", "Ginatilan Ambulance 2",
                     "Ginatilan Municipal Health Office", "BUSY"));
+            }
+
+            String normalizedPhone = PhoneNumbers.normalizeRequired(demoPhone);
+            if (demoPassword.length() < 8) {
+                throw new IllegalStateException("Development responder password must be at least 8 characters.");
+            }
+            if (!responders.existsByPhone(normalizedPhone)) {
+                Responder demoResponder = sampleResponder(
+                    "Medical", "Development Responder", "Cebu City", "OFF_DUTY");
+                demoResponder.phone = normalizedPhone;
+                demoResponder.passwordHash = passwordEncoder.encode(demoPassword);
+                demoResponder.phoneVerified = true;
+                responders.save(demoResponder);
             }
         };
     }
