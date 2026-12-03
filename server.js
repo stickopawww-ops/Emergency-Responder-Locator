@@ -9,6 +9,16 @@ const PORT = 3000;
 // Keep emergency_system.db in the same folder as this file
 const db = new Database(path.join(__dirname, 'emergency_system.db'));
 
+db.exec(`
+  CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    password TEXT NOT NULL,
+    role TEXT NOT NULL
+  )
+`);
+
 app.use(express.json());
 
 // Serves your existing HTML/CSS/JS screens (index.html, screens/...)

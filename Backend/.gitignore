@@ -1,4 +1,7 @@
 /target/
 /emergency-db.mv.db
 /emergency-db.trace.db
+/emergency-app.db
+/emergency-app.db-shm
+/emergency-app.db-wal
 /.env
