@@ -97,7 +97,6 @@ body {
   padding-top: 20px;
 }
 
-<<<<<<< HEAD
 .incident-log-card {
   margin: 0 0 9px;
   padding: 14px;
@@ -133,8 +132,6 @@ body {
   overflow-wrap: anywhere;
 }
 
-=======
->>>>>>> ede7a1c0828b5727c7481f5e1fac63791f3add87
 .bottom-nav {
   position: absolute;
   right: 0;
@@ -145,13 +142,8 @@ body {
   height: 62px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-<<<<<<< HEAD
   border-top: 1px solid var(--border);
   background: var(--page-bg);
-=======
-  border-top: 1px solid #e8e5ed;
-  background: #faf9fc;
->>>>>>> ede7a1c0828b5727c7481f5e1fac63791f3add87
 }
 
 .bottom-nav .nav-item {

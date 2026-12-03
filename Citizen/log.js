@@ -15,7 +15,7 @@ document.querySelectorAll(".bottom-nav a").forEach((link) => {
 
 async function loadIncidentLog() {
   try {
-    const incidents = await EmergencyApi.request(`/api/incidents/by-client/${encodeURIComponent(clientId)}`, {
+    const incidents = await EmergencyApi.request(/api/incidents/by-client/${encodeURIComponent(clientId)}, {
       auth: false
     });
     const emptyState = content.querySelector(".empty-state");

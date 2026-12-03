@@ -1,5 +1,5 @@
 Cebu Emergency Finder backend
-Spring Boot 3.5.16 / Java 25 backend for the static HTML/CSS/JavaScript frontend in the adjacent `Emergency-Responder-Locator` directory.
+Spring Boot 4.2.0 / Java 25 backend for the static HTML/CSS/JavaScript frontend in the adjacent `Emergency-Responder-Locator` directory.
 Local setup
 Requirements: Java 25+ and Maven 3.9+.
 From PowerShell, run from the repository root:

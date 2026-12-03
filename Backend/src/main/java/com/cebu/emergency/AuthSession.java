@@ -2,6 +2,7 @@ package com.cebu.emergency;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import org.jspecify.annotations.NonNull;
 
 @Entity
 @Table(name = "auth_sessions")
@@ -14,6 +15,7 @@ public class AuthSession {
     String role;
 
     @Column(nullable = false)
+    @NonNull
     Long subjectId;
 
     @Column(nullable = false)

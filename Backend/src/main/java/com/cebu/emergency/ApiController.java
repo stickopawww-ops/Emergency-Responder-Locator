@@ -14,12 +14,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import org.jspecify.annotations.NonNull;
 
 @RestController
 @RequestMapping("/api")
 class ApiController {
     private final ResponderRepository responders;
     private final IncidentRepository incidents;
+    private final IncidentSubmissionService incidentSubmissions;
     private final AdminUserRepository admins;
     private final AuthSessionRepository sessions;
     private final OtpChallengeRepository challenges;
@@ -31,6 +33,7 @@ class ApiController {
     ApiController(
         ResponderRepository responders,
         IncidentRepository incidents,
+        IncidentSubmissionService incidentSubmissions,
         AdminUserRepository admins,
         AuthSessionRepository sessions,
         OtpChallengeRepository challenges,
@@ -40,6 +43,7 @@ class ApiController {
     ) {
         this.responders = responders;
         this.incidents = incidents;
+        this.incidentSubmissions = incidentSubmissions;
         this.admins = admins;
         this.sessions = sessions;
         this.challenges = challenges;
@@ -139,7 +143,7 @@ class ApiController {
     @Transactional
     ResponseEntity<Void> completePasswordReset(@Valid @RequestBody CompleteResetRequest body) {
         AuthSession session = authenticate(body.resetToken(), "PASSWORD_RESET");
-        Responder responder = responders.findById(session.subjectId)
+        Responder responder = responders.findById(requiredSubject(session))
             .orElseThrow(() -> unauthorized("Password reset session is invalid."));
         responder.passwordHash = passwords.encode(body.newPassword());
         session.revokedAt = Instant.now();
@@ -243,7 +247,9 @@ class ApiController {
         incident.latitude = body.latitude();
         incident.longitude = body.longitude();
         incident.status = "OPEN";
-        return ResponseEntity.status(HttpStatus.CREATED).body(incidentView(incidents.save(incident)));
+        IncidentSubmissionService.Submission submission = incidentSubmissions.submit(body.requestId(), incident);
+        HttpStatus responseStatus = submission.created() ? HttpStatus.CREATED : HttpStatus.OK;
+        return ResponseEntity.status(responseStatus).body(incidentView(submission.incident()));
     }
 
     @GetMapping("/incidents/by-client/{clientId}")
@@ -283,7 +289,7 @@ class ApiController {
 
     @PatchMapping("/responder/incidents/{id}/resolve")
     @Transactional
-    Map<String, Object> resolveResponderIncident(HttpServletRequest request, @PathVariable Long id) {
+    Map<String, Object> resolveResponderIncident(HttpServletRequest request, @PathVariable @NonNull Long id) {
         Responder responder = requireApprovedResponder(request);
         Incident incident = incidents.findById(id).orElseThrow(() -> notFound("Incident not found."));
         if (incident.assignedResponder == null || !incident.assignedResponder.id.equals(responder.id)) {
@@ -321,15 +327,16 @@ class ApiController {
     @Transactional
     Map<String, Object> assignIncident(
         HttpServletRequest request,
-        @PathVariable Long id,
+        @PathVariable @NonNull Long id,
         @RequestBody(required = false) AssignRequest body
     ) {
         AdminUser admin = requireAdmin(request);
         Incident incident = incidents.findById(id).orElseThrow(() -> notFound("Incident not found."));
         if (!"OPEN".equals(incident.status)) throw conflict("Only open incidents can be assigned.");
         Responder responder;
-        if (body != null && body.responderId() != null) {
-            responder = responders.findById(body.responderId())
+        Long requestedResponderId = body == null ? null : body.responderId();
+        if (requestedResponderId != null) {
+            responder = responders.findById(Objects.requireNonNull(requestedResponderId))
                 .filter(r -> r.active && "APPROVED".equals(r.approvalStatus))
                 .orElseThrow(() -> notFound("Approved responder not found."));
             if (!"AVAILABLE".equals(responder.availability)) throw conflict("That responder is not available.");
@@ -350,7 +357,7 @@ class ApiController {
     @PatchMapping("/admin/incidents/{id}/status")
     @Transactional
     Map<String, Object> changeIncidentStatus(
-        HttpServletRequest request, @PathVariable Long id, @Valid @RequestBody StatusRequest body
+        HttpServletRequest request, @PathVariable @NonNull Long id, @Valid @RequestBody StatusRequest body
     ) {
         AdminUser admin = requireAdmin(request);
         Incident incident = incidents.findById(id).orElseThrow(() -> notFound("Incident not found."));
@@ -408,7 +415,7 @@ class ApiController {
     @PatchMapping("/admin/approvals/{id}")
     @Transactional
     Map<String, Object> updateApproval(
-        HttpServletRequest request, @PathVariable Long id, @Valid @RequestBody ApprovalRequest body
+        HttpServletRequest request, @PathVariable @NonNull Long id, @Valid @RequestBody ApprovalRequest body
     ) {
         AdminUser admin = requireAdmin(request);
         Responder responder = responders.findById(id).orElseThrow(() -> notFound("Responder not found."));
@@ -432,7 +439,7 @@ class ApiController {
     @PatchMapping("/admin/responders/{id}/availability")
     @Transactional
     Map<String, Object> adminAvailability(
-        HttpServletRequest request, @PathVariable Long id, @Valid @RequestBody AvailabilityRequest body
+        HttpServletRequest request, @PathVariable @NonNull Long id, @Valid @RequestBody AvailabilityRequest body
     ) {
         AdminUser admin = requireAdmin(request);
         Responder responder = responders.findById(id)
@@ -444,7 +451,7 @@ class ApiController {
 
     @DeleteMapping("/admin/responders/{id}")
     @Transactional
-    ResponseEntity<Void> deactivateResponder(HttpServletRequest request, @PathVariable Long id) {
+    ResponseEntity<Void> deactivateResponder(HttpServletRequest request, @PathVariable @NonNull Long id) {
         AdminUser admin = requireAdmin(request);
         Responder responder = responders.findById(id).orElseThrow(() -> notFound("Responder not found."));
         responder.active = false;
@@ -456,7 +463,7 @@ class ApiController {
 
     @PatchMapping("/admin/responders/{id}/reactivate")
     @Transactional
-    Map<String, Object> reactivateResponder(HttpServletRequest request, @PathVariable Long id) {
+    Map<String, Object> reactivateResponder(HttpServletRequest request, @PathVariable @NonNull Long id) {
         AdminUser admin = requireAdmin(request);
         Responder responder = responders.findById(id).orElseThrow(() -> notFound("Responder not found."));
         if (responder.active) throw conflict("This responder account is already active.");
@@ -487,7 +494,7 @@ class ApiController {
             .forEach(challenge -> challenge.expiresAt = now);
     }
 
-    private OtpChallenge verifyCode(String id, String code, String purpose) {
+    private OtpChallenge verifyCode(@NonNull String id, String code, String purpose) {
         OtpChallenge challenge = challenges.findById(id)
             .orElseThrow(() -> badRequest("The code is invalid or expired."));
         if (!purpose.equals(challenge.purpose) || challenge.expiresAt.isBefore(Instant.now())
@@ -541,13 +548,13 @@ class ApiController {
 
     private AdminUser requireAdmin(HttpServletRequest request) {
         AuthSession session = authenticatedRequest(request, "ADMIN");
-        return admins.findById(session.subjectId).filter(a -> a.active)
+        return admins.findById(requiredSubject(session)).filter(a -> a.active)
             .orElseThrow(() -> unauthorized("Admin account is unavailable."));
     }
 
     private Responder requireResponder(HttpServletRequest request) {
         AuthSession session = authenticatedRequest(request, "RESPONDER");
-        return responders.findById(session.subjectId).filter(r -> r.active)
+        return responders.findById(requiredSubject(session)).filter(r -> r.active)
             .orElseThrow(() -> unauthorized("Responder account is unavailable."));
     }
 
@@ -627,14 +634,19 @@ class ApiController {
 
     private static void validateCoordinates(Double latitude, Double longitude) {
         if ((latitude == null) != (longitude == null)) throw badRequest("Latitude and longitude must be provided together.");
-        if (latitude != null && (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)) {
+        if (latitude != null && longitude != null
+            && (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)) {
             throw badRequest("Coordinates are outside the valid range.");
         }
     }
 
-    private static Long requiredSubject(OtpChallenge challenge) {
+    private static @NonNull Long requiredSubject(OtpChallenge challenge) {
         if (challenge.subjectId == null) throw badRequest("The code is invalid or expired.");
         return challenge.subjectId;
+    }
+
+    private static @NonNull Long requiredSubject(AuthSession session) {
+        return Objects.requireNonNull(session.subjectId, "Authentication session subject is missing.");
     }
 
     private static String clean(String value) {
@@ -674,8 +686,11 @@ class ApiController {
         @Size(max = 160) String unitName,
         @Size(max = 240) String baseStation
     ) {}
-    record VerifyRequest(@NotBlank String challengeId, @NotBlank @Pattern(regexp = "\\d{6}") String code) {}
-    record ChallengeRequest(@NotBlank String challengeId) {}
+    record VerifyRequest(
+        @NonNull @NotBlank String challengeId,
+        @NotBlank @Pattern(regexp = "\\d{6}") String code
+    ) {}
+    record ChallengeRequest(@NonNull @NotBlank String challengeId) {}
     record LoginRequest(@NotBlank String phone, @NotBlank String password) {}
     record PhoneRequest(@NotBlank String phone) {}
     record CompleteResetRequest(
@@ -690,7 +705,9 @@ class ApiController {
         String requesterPhone,
         String priority,
         @DecimalMin("-90.0") @DecimalMax("90.0") Double latitude,
-        @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude
+        @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude,
+        @Pattern(regexp = "(?i)^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+        String requestId
     ) {}
     record AvailabilityRequest(@NotBlank String availability) {}
     record AssignRequest(Long responderId) {}

@@ -16,6 +16,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.boot.ApplicationRunner;
+import org.jspecify.annotations.NonNull;
 
 @Configuration
 class BackendConfiguration {
@@ -42,7 +43,7 @@ class BackendConfiguration {
     ) {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(Arrays.stream(configuredOrigins.split(","))
-            .map(String::trim).filter(origin -> !origin.isEmpty()).toList());
+            .map(origin -> origin.trim()).filter(origin -> !origin.isEmpty()).toList());
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
         configuration.setAllowCredentials(false);
@@ -102,12 +103,13 @@ class BackendConfiguration {
             deactivateDevelopmentAmbulance(responders, "Cebu City Ambulance 2");
 
             if (responders.count() == 0) {
-                responders.saveAll(Arrays.asList(
+                @NonNull Iterable<@NonNull Responder> initialResponders = Arrays.asList(
                     sampleResponder("Medical", "Ginatilan Ambulance 1", "Ginatilan Rural Health Unit", "AVAILABLE"),
                     sampleResponder("Fire", "Cebu City Fire Station", "Cebu City", "AVAILABLE"),
                     sampleResponder("Police", "Cebu City Police Unit", "Cebu City", "AVAILABLE"),
                     sampleResponder("Barangay tanod", "Central Cebu Tanod Unit", "Cebu City", "AVAILABLE")
-                ));
+                );
+                responders.saveAll(initialResponders);
             }
             if (!responders.existsByUnitName("Ginatilan Ambulance 2")) {
                 responders.save(sampleResponder("Medical", "Ginatilan Ambulance 2",
@@ -141,7 +143,9 @@ class BackendConfiguration {
             });
     }
 
-    private static Responder sampleResponder(String type, String unitName, String baseStation, String availability) {
+    private static @NonNull Responder sampleResponder(
+        String type, String unitName, String baseStation, String availability
+    ) {
         Responder responder = new Responder();
         responder.fullName = unitName;
         responder.unitType = type;

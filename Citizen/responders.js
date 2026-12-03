@@ -135,7 +135,9 @@ responderList.addEventListener("click", async (event) => {
       "Responder request",
       `Citizen requested ${button.dataset.responder}.`
     );
-    feedback.textContent = `Request recorded as incident #${incident.id}. This app does not place phone calls or notify dispatch.`;
+    feedback.textContent = incident.localOnly
+      ? "Request saved on this device, but not sent to responders. It will sync when the backend is available. Call 911 directly for immediate emergencies."
+      : `Request recorded as incident #${incident.id}. This app does not place phone calls or notify dispatch.`;
   } catch (error) {
     feedback.textContent = error.message;
   } finally {
@@ -143,8 +145,6 @@ responderList.addEventListener("click", async (event) => {
     button.disabled = false;
   }
 });
-<<<<<<< HEAD
-=======
 const logNav = document.querySelector('[data-nav="Log"]');
 if (logNav) {
   logNav.addEventListener("click", () => {
@@ -152,5 +152,4 @@ if (logNav) {
   });
 }
 
->>>>>>> ede7a1c0828b5727c7481f5e1fac63791f3add87
 loadResponders();

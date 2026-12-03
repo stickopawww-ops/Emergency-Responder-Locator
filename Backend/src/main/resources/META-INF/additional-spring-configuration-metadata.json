@@ -1,0 +1,49 @@
+{
+  "properties": [
+    {
+      "name": "app.cors.allowed-origins",
+      "type": "java.lang.String",
+      "description": "Comma-separated list of allowed browser origins."
+    },
+    {
+      "name": "app.bootstrap-admin.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Whether to create the initial administrator account at startup."
+    },
+    {
+      "name": "app.bootstrap-admin.email",
+      "type": "java.lang.String",
+      "description": "Email for the optional initial administrator account."
+    },
+    {
+      "name": "app.bootstrap-admin.password",
+      "type": "java.lang.String",
+      "description": "Password for the optional initial administrator account."
+    },
+    {
+      "name": "app.bootstrap-admin.name",
+      "type": "java.lang.String",
+      "description": "Name for the optional initial administrator account."
+    },
+    {
+      "name": "app.bootstrap-admin.phone",
+      "type": "java.lang.String",
+      "description": "Phone number for the optional initial administrator account."
+    },
+    {
+      "name": "app.sms.twilio.account-sid",
+      "type": "java.lang.String",
+      "description": "Twilio account SID used by the production SMS provider."
+    },
+    {
+      "name": "app.sms.twilio.auth-token",
+      "type": "java.lang.String",
+      "description": "Twilio authentication token used by the production SMS provider."
+    },
+    {
+      "name": "app.sms.twilio.from-number",
+      "type": "java.lang.String",
+      "description": "Twilio sender number used by the production SMS provider."
+    }
+  ]
+}

@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +33,7 @@ class ResponderRegistrationTest {
 
     @Mock private ResponderRepository responders;
     @Mock private IncidentRepository incidents;
+    @Mock private IncidentSubmissionService incidentSubmissions;
     @Mock private AdminUserRepository admins;
     @Mock private AuthSessionRepository sessions;
     @Mock private OtpChallengeRepository challenges;
@@ -44,10 +46,11 @@ class ResponderRegistrationTest {
     @BeforeEach
     void setUp() {
         controller = new ApiController(
-            responders, incidents, admins, sessions, challenges, auditEvents, passwords, sms);
+            responders, incidents, incidentSubmissions, admins, sessions, challenges, auditEvents, passwords, sms);
     }
 
     @Test
+    //@SuppressWarnings("null")
     void allowsRejectedResponderToReapplyAndSendsSixDigitCode() {
         Responder rejected = new Responder();
         rejected.id = 42L;
@@ -66,8 +69,10 @@ class ResponderRegistrationTest {
             .thenReturn(List.of(oldChallenge));
         when(sessions.findByRoleAndSubjectIdAndRevokedAtIsNull("RESPONDER", 42L)).thenReturn(List.of());
         when(sessions.findByRoleAndSubjectIdAndRevokedAtIsNull("PASSWORD_RESET", 42L)).thenReturn(List.of());
-        when(responders.save(any(Responder.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(challenges.save(any(OtpChallenge.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(responders.save(any(Responder.class)))
+            .thenAnswer(invocation -> Objects.requireNonNull(invocation.getArgument(0, Responder.class)));
+        when(challenges.save(any(OtpChallenge.class)))
+            .thenAnswer(invocation -> Objects.requireNonNull(invocation.getArgument(0, OtpChallenge.class)));
 
         ResponseEntity<?> response = controller.registerResponder(new ApiController.RegisterRequest(
             "Juan Dela Cruz", PHONE, "safe-password-123", "Ambulance", "Unit 1", "Cebu City"));
@@ -83,7 +88,7 @@ class ResponderRegistrationTest {
         verify(sms).send(eq(PHONE), message.capture());
         assertTrue(message.getValue().matches(
             "Your Cebu Emergency Finder verification code is \\d{6}\\."));
-        Map<?, ?> challengeResponse = (Map<?, ?>) response.getBody();
+        Map<?, ?> challengeResponse = (Map<?, ?>) Objects.requireNonNull(response.getBody());
         assertTrue(challengeResponse.containsKey("challengeId"));
     }
 

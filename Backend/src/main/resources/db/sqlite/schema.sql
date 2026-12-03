@@ -40,6 +40,13 @@ CREATE TABLE IF NOT EXISTS incidents (
     FOREIGN KEY (assigned_responder_id) REFERENCES responders(id)
 );
 
+CREATE TABLE IF NOT EXISTS incident_submissions (
+    request_id VARCHAR(36) PRIMARY KEY,
+    payload_hash VARCHAR(64) NOT NULL,
+    incident_id INTEGER UNIQUE,
+    FOREIGN KEY (incident_id) REFERENCES incidents(id)
+);
+
 CREATE TABLE IF NOT EXISTS auth_sessions (
     token_hash VARCHAR(64) PRIMARY KEY,
     role VARCHAR(30) NOT NULL,
