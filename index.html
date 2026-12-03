@@ -4,94 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f7f3ff">
-    <link rel="manifest" href="/manifest.webmanifest">
     <title>Cebu Emergency Finder</title>
-    <style>
-        body {
-            align-items: center;
-            background: #f7f3ff;
-            color: #100e49;
-            display: flex;
-            font-family: Arial, sans-serif;
-            justify-content: center;
-            margin: 0;
-            min-height: 100vh;
-        }
-
-        main {
-            max-width: 420px;
-            padding: 32px;
-            text-align: center;
-        }
-
-        button,
-        a {
-            border-radius: 8px;
-            display: inline-block;
-            font: inherit;
-            margin: 8px;
-            padding: 12px 18px;
-        }
-
-        button {
-            background: #100e49;
-            border: 0;
-            color: white;
-            cursor: pointer;
-        }
-
-        a {
-            color: #100e49;
-        }
-
-        [hidden] {
-            display: none;
-        }
-    </style>
 </head>
 <body>
-    <main>
-        <h1>Cebu Emergency Finder</h1>
-        <p id="backendStatus" role="status" aria-live="polite">Checking backend connection…</p>
-        <button id="retryConnection" type="button" hidden>Retry connection</button>
-        <a id="continueToApp" href="Sign-In/Screens/role-selection/role-selection.html" hidden>
-            Continue to the app
-        </a>
-    </main>
-    <script src="api-client.js"></script>
     <script>
-        const roleSelectionUrl = "Sign-In/Screens/role-selection/role-selection.html";
-        const backendStatus = document.getElementById("backendStatus");
-        const retryButton = document.getElementById("retryConnection");
-        const continueLink = document.getElementById("continueToApp");
-
-        async function connectToBackend() {
-            retryButton.disabled = true;
-            retryButton.hidden = true;
-            continueLink.hidden = true;
-            backendStatus.textContent = "Checking backend connection…";
-
-            const controller = new AbortController();
-            const timeout = window.setTimeout(() => controller.abort(), 5000);
-            try {
-                await EmergencyApi.request("/api/responders", {
-                    auth: false,
-                    signal: controller.signal
-                });
-                backendStatus.textContent = "Backend connected. Opening the app…";
-                window.location.replace(roleSelectionUrl);
-            } catch (error) {
-                backendStatus.textContent = error.message;
-                retryButton.hidden = false;
-                continueLink.hidden = false;
-            } finally {
-                window.clearTimeout(timeout);
-                retryButton.disabled = false;
-            }
-        }
-
-        retryButton.addEventListener("click", connectToBackend);
-        connectToBackend();
+        window.location.replace("Sign-In/Screens/role-selection/role-selection.html");
     </script>
 </body>
 </html>
