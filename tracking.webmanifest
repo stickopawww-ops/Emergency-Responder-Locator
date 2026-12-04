@@ -1,0 +1,18 @@
+{
+  "name": "Cebu Responder Offline Tracker",
+  "short_name": "Responder Tracker",
+  "description": "Offline-capable GPS tracking for approved emergency responders in Ginatilan, Cebu.",
+  "start_url": "/Sign-In/Screens/responder-sign-in/sign-in.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f4fd",
+  "theme_color": "#25205a",
+  "icons": [
+    {
+      "src": "/tracking-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

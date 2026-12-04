@@ -22,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
@@ -32,19 +33,23 @@ class ResponderRegistrationTest {
 
     @Mock private ResponderRepository responders;
     @Mock private IncidentRepository incidents;
+    @Mock private IncidentAcknowledgementRepository acknowledgements;
+    @Mock private WorkerGpsRecordRepository workerGpsRecords;
     @Mock private AdminUserRepository admins;
     @Mock private AuthSessionRepository sessions;
     @Mock private OtpChallengeRepository challenges;
     @Mock private AuditEventRepository auditEvents;
     @Mock private PasswordEncoder passwords;
     @Mock private SmsDelivery sms;
+    @Mock private ApplicationEventPublisher eventPublisher;
 
     private ApiController controller;
 
     @BeforeEach
     void setUp() {
         controller = new ApiController(
-            responders, incidents, admins, sessions, challenges, auditEvents, passwords, sms);
+            responders, incidents, acknowledgements, workerGpsRecords, admins, sessions, challenges,
+            auditEvents, passwords, sms, eventPublisher);
     }
 
     @Test
@@ -102,5 +107,25 @@ class ResponderRegistrationTest {
 
         assertEquals(409, exception.getStatusCode().value());
         verifyNoInteractions(challenges, sms);
+    }
+
+    @Test
+    void publicResponderDirectoryIncludesCoordinatesForMappedUnits() {
+        Responder responder = new Responder();
+        responder.id = 7L;
+        responder.fullName = "Responder";
+        responder.unitType = "Police";
+        responder.unitName = "Ginatilan Police";
+        responder.approvalStatus = "APPROVED";
+        responder.availability = "AVAILABLE";
+        responder.active = true;
+        responder.latitude = 9.5699;
+        responder.longitude = 123.3124;
+        when(responders.findByActiveTrueOrderByIdAsc()).thenReturn(List.of(responder));
+
+        List<Map<String, Object>> directory = controller.directory(null, null, null, null);
+
+        assertEquals(9.5699, directory.get(0).get("latitude"));
+        assertEquals(123.3124, directory.get(0).get("longitude"));
     }
 }

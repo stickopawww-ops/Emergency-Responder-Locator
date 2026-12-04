@@ -92,47 +92,6 @@ body {
   background: #bce2e5;
 }
 
-.map-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-/* MAP LABELS */
-
-.map-label {
-  position: absolute;
-  z-index: 2;
-  background: #ffffff;
-  border-radius: 5px;
-  padding: 4px 6px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 7px;
-  color: #292944;
-  box-shadow: 0 1px 3px #00000012;
-  white-space: nowrap;
-}
-
-.location-one {
-  top: 20%;
-  left: 48%;
-}
-
-.location-two {
-  top: 65%;
-  left: 12%;
-}
-
-.map-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #18a68c;
-}
-
 /* TANOD CARDS */
 
 .tanod-list {

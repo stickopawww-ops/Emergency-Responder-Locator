@@ -55,6 +55,14 @@ async function render() {
       accountStatus.className = `badge ${responder.accountStatus.toLowerCase()}-account`;
       accountStatus.textContent = responder.accountStatus;
       card.append(heading, location, badge, accountStatus);
+      const locationButton = document.createElement("button");
+      locationButton.type = "button";
+      locationButton.className = "location-btn";
+      locationButton.textContent = responder.latitude == null || responder.longitude == null
+        ? "Set map location"
+        : "Update map location";
+      locationButton.addEventListener("click", () => editMapLocation(responder));
+      card.append(locationButton);
       if (!responder.active) {
         const reactivateButton = document.createElement("button");
         reactivateButton.type = "button";
@@ -94,6 +102,45 @@ function filterTeam(status, button) {
   render();
 }
 
+async function editMapLocation(responder) {
+  const currentLocation = responder.latitude == null || responder.longitude == null
+    ? ""
+    : `${responder.latitude}, ${responder.longitude}`;
+  const value = window.prompt(
+    "Map coordinates (latitude, longitude). Leave empty to remove the location:",
+    currentLocation
+  );
+  if (value === null) return;
+
+  let latitude = null;
+  let longitude = null;
+  if (value.trim()) {
+    const coordinates = value.split(",").map((coordinate) => coordinate.trim());
+    if (coordinates.length !== 2 || coordinates.some((coordinate) => !coordinate)) {
+      window.alert("Enter coordinates as latitude, longitude.");
+      return;
+    }
+
+    [latitude, longitude] = coordinates.map(Number);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+        latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+      window.alert("Enter valid latitude and longitude values.");
+      return;
+    }
+  }
+
+  try {
+    await EmergencyApi.request(`/api/admin/responders/${responder.id}/location`, {
+      method: "PATCH",
+      role: "admin",
+      body: { latitude, longitude }
+    });
+    await render();
+  } catch (error) {
+    window.alert(error.message);
+  }
+}
+
 async function addResponder() {
   const fullName = window.prompt("Responder contact name:");
   if (!fullName) return;
@@ -107,6 +154,29 @@ async function addResponder() {
   const baseStation = window.prompt("Base station:");
   if (!baseStation) return;
 
+  const coordinatesInput = window.prompt(
+    "Map coordinates (latitude, longitude; optional):",
+    ""
+  );
+  if (coordinatesInput === null) return;
+
+  let latitude = null;
+  let longitude = null;
+  if (coordinatesInput.trim()) {
+    const coordinates = coordinatesInput.split(",").map((coordinate) => coordinate.trim());
+    if (coordinates.length !== 2 || coordinates.some((coordinate) => !coordinate)) {
+      window.alert("Enter coordinates as latitude, longitude.");
+      return;
+    }
+
+    [latitude, longitude] = coordinates.map(Number);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+        latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+      window.alert("Enter valid latitude and longitude values.");
+      return;
+    }
+  }
+
   try {
     await EmergencyApi.request("/api/admin/responders", {
       method: "POST",
@@ -116,11 +186,13 @@ async function addResponder() {
         unitType,
         unitName,
         baseStation,
+        latitude,
+        longitude,
         availability: "OFF_DUTY"
       }
     });
 
-    render();
+    await render();
 
   } catch (error) {
     window.alert(error.message);

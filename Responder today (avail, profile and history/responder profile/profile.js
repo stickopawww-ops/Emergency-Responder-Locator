@@ -12,14 +12,21 @@ if (contactButton) {
 if (logoutButton) {
   logoutButton.addEventListener("click", async function () {
     if (!confirm("Log out of your responder account?")) return;
+    if (window.ResponderTracking) window.ResponderTracking.stopForSignOut();
+    let logoutError;
     try {
       await EmergencyApi.request("/api/responder/logout", { method: "POST" });
-      sessionStorage.removeItem("responderAuthToken");
-      localStorage.removeItem("responderVerified");
-      localStorage.removeItem("responderApprovalStatus");
-      window.location.replace("../../Sign-In/Screens/responder-sign-in/sign-in.html");
     } catch (error) {
-      window.alert(error.message);
+      logoutError = error;
     }
+    sessionStorage.removeItem("responderAuthToken");
+    localStorage.removeItem("responderVerified");
+    localStorage.removeItem("responderApprovalStatus");
+    localStorage.removeItem("responderTrackingProfile");
+    localStorage.removeItem("responderTrackingWorkerId");
+    if (logoutError) {
+      window.alert(`Signed out on this device, but the server session could not be revoked: ${logoutError.message}`);
+    }
+    window.location.replace("../../Sign-In/Screens/responder-sign-in/sign-in.html");
   });
 }

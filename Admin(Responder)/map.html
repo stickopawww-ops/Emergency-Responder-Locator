@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Live Map - Cebu City Dispatch</title>
+<title>Responder GPS Map - Cebu Dispatch</title>
+<link rel="manifest" href="../tracking.webmanifest">
+<link rel="stylesheet" href="../Citizen/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="map.css">
 </head>
 <body>
@@ -18,43 +20,35 @@
   </div>
 
   <!-- Map Title -->
-  <p class="subtitle">Ginatilan-Samboan &middot; Schematic</p>
+  <p class="subtitle">Ginatilan, Cebu &middot; Responder GPS</p>
 
-  <!-- Schematic Map Container -->
-  <div class="map-box">
-    <div class="sea-left"></div>
-    <div class="sea-right"></div>
-    <div class="land"></div>
-
-    <!-- Town Labels -->
-    <div class="label town">Ginatilan Proper</div>
-    <div class="label town2">Poblacion Samboan</div>
-    <div class="label samboan">SAMBOAN</div>
-
-    <!-- Fire Truck Pins -->
-    <button class="pin pin1" onclick="showUnitDetail('Fire Truck 1 - Ginatilan', 'Status: Available - BFP R7 Ginatilan Fire Station')">●</button>
-    <span class="pin-label label1">Fire Truck 1 &middot; Ginatilan</span>
-
-    <button class="pin pin2" onclick="showUnitDetail('Fire Truck 2 - Samboan', 'Status: Available - Samboan Fire Station')">●</button>
-    <span class="pin-label label2">Fire Truck 2 &middot; Samboan</span>
+    <div class="gps-map-controls" aria-label="Filter worker locations">
+      <label for="workerFilter">Worker
+        <select id="workerFilter">
+          <option value="">All workers</option>
+        </select>
+      </label>
+      <label for="fromDate">From
+        <input id="fromDate" type="date">
+      </label>
+      <label for="toDate">To
+        <input id="toDate" type="date">
+      </label>
+      <button id="applyFilters" type="button">Apply</button>
   </div>
 
-  <!-- Map Disclaimer -->
-  <p class="caption">Estimated station locations &middot; Not live GPS</p>
+    <div id="liveGpsMap" class="map-box" role="application" aria-label="Responder last-known locations and movement trail">
+      <p id="mapLayerNotice" class="map-layer-notice" role="status" aria-live="polite" hidden></p>
+    </div>
 
-  <!-- Status Legend -->
+    <p id="mapStatus" class="caption" role="status" aria-live="polite">Loading authorized responder locations…</p>
+
   <div class="legend">
-    <span><i class="dot red"></i> Incident</span>
-    <span><i class="dot green"></i> Available</span>
-    <span><i class="dot orange"></i> Busy</span>
-    <span><i class="dot blue"></i> Off Duty</span>
+      <span><i class="dot blue"></i> Last known position</span>
+      <span><i class="dot green"></i> Recorded movement trail</span>
   </div>
 
-  <!-- Detail Box - Hidden by default -->
-  <div id="detailBox" class="detail hidden"></div>
-
-  <!-- Instructions -->
-  <p class="info">Tap a pin for details. Dashed lines show assigned unit heading to incidents. Positions are sample data.</p>
+    <p class="info">Locations are not live streams. Each position is labeled with the time it was recorded; devices offline at that time may sync later.</p>
 
   <!-- Bottom Navigation -->
   <div class="bottom-nav">
@@ -64,6 +58,9 @@
     <a href="team.html">Team</a>
   </div>
 </div>
-<script src="map.js"></script>
+<script src="../api-client.js"></script>
+<script src="../Citizen/vendor/leaflet/leaflet.js"></script>
+<script src="../map-layer-config.js"></script>
+<script src="tracking-map.js"></script>
 </body>
 </html>

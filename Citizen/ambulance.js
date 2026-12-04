@@ -7,6 +7,9 @@ const ICONS = {
 };
 
 async function initFrame2() {
+  const mapInitialization = NearestMap.initialize({ listId: 'ambulanceList' });
+  mapInitialization.catch((error) => console.error('Unable to initialize the map:', error));
+
   // Render Back Button Icon
   const backButton = document.getElementById('backBtn');
   backButton.innerHTML = ICONS.backArrow;
@@ -25,11 +28,13 @@ async function initFrame2() {
     const ambulances = responders.filter(unit => /ambulance|medical/i.test(`${unit.unitType} ${unit.unitName}`));
     if (!ambulances.length) {
       listContainer.textContent = 'No medical responders are currently listed.';
+      NearestMap.setResponders([]);
     } else {
       listContainer.replaceChildren();
       ambulances.forEach(unit => {
         const card = document.createElement('div');
         card.className = 'responder-card';
+        card.dataset.responderId = unit.id;
         const left = document.createElement('div');
         left.className = 'card-left';
         const icon = document.createElement('div');
@@ -62,9 +67,11 @@ async function initFrame2() {
         card.append(left, call);
         listContainer.append(card);
       });
+      NearestMap.setResponders(ambulances);
     }
   } catch (error) {
     listContainer.textContent = error.message;
+    NearestMap.setResponders([]);
   }
 
   // Render Bottom Nav

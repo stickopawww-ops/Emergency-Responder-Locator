@@ -28,6 +28,10 @@ public class Responder {
     @Column(length = 240)
     String baseStation;
 
+    Double latitude;
+
+    Double longitude;
+
     @Column(nullable = false, length = 20)
     String approvalStatus = "PENDING";
 

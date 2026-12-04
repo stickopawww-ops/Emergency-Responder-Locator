@@ -5,6 +5,12 @@ const togglePassword = document.getElementById("togglePassword");
 const message = document.getElementById("message");
 const forgotPassword = document.getElementById("forgotPassword");
 
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("../../../map-service-worker.js")
+        .then((registration) => registration.update())
+        .catch((error) => console.error("Offline responder app could not be installed:", error));
+}
+
 mobileNumber.addEventListener("input", () => {
     mobileNumber.value = mobileNumber.value.replace(/\D/g, "").slice(0, 10);
 });

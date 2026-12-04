@@ -1,7 +1,46 @@
 (function () {
   function redirectToSignIn() {
+    if (window.ResponderTracking) window.ResponderTracking.stopForSignOut();
     sessionStorage.removeItem("responderAuthToken");
+    localStorage.removeItem("responderTrackingWorkerId");
     window.location.replace("../../Sign-In/Screens/responder-sign-in/sign-in.html");
+  }
+
+  function registerOfflineApp() {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("../../map-service-worker.js")
+        .then((registration) => registration.update())
+        .catch((error) => console.error("Offline responder app could not be installed:", error));
+    }
+  }
+
+  function connectEmergencyAlerts() {
+    if (!sessionStorage.getItem("responderAuthToken")) return;
+    if (!document.querySelector('link[data-emergency-alerts-style]')) {
+      const stylesheet = document.createElement("link");
+      stylesheet.rel = "stylesheet";
+      stylesheet.href = "/emergency-alerts.css";
+      stylesheet.dataset.emergencyAlertsStyle = "true";
+      document.head.append(stylesheet);
+    }
+
+    const connect = () => window.EmergencyAlerts.connect("responder", {
+      onEmergencyAlert: load
+    });
+    if (window.EmergencyAlerts) {
+      connect();
+      return;
+    }
+    if (window.emergencyAlertsScriptLoading) return;
+    window.emergencyAlertsScriptLoading = true;
+    const script = document.createElement("script");
+    script.src = "/emergency-alerts.js";
+    script.onload = connect;
+    script.onerror = () => {
+      console.error("Responder emergency alerts could not be loaded.");
+      window.emergencyAlertsScriptLoading = false;
+    };
+    document.body.append(script);
   }
 
   function renderIncidents(incidents, target, historyMode) {
@@ -62,16 +101,54 @@
       redirectToSignIn();
       return;
     }
+    connectEmergencyAlerts();
+    registerOfflineApp();
     try {
-      const [profile, incidents] = await Promise.all([
-        window.EmergencyApi.request("/api/responder/me"),
-        window.EmergencyApi.request("/api/responder/incidents")
-      ]);
+      let profile;
+      try {
+        profile = await window.EmergencyApi.request("/api/responder/me");
+        localStorage.setItem("responderTrackingProfile", JSON.stringify({
+          id: profile.id,
+          active: profile.active,
+          approvalStatus: profile.approvalStatus,
+          fullName: profile.fullName,
+          unitName: profile.unitName,
+          unitType: profile.unitType,
+          baseStation: profile.baseStation,
+          availability: profile.availability
+        }));
+      } catch (error) {
+        const cachedProfile = localStorage.getItem("responderTrackingProfile");
+        if (!cachedProfile || error.status === 401 || error.status === 403) throw error;
+        try {
+          profile = JSON.parse(cachedProfile);
+        } catch (parseError) {
+          localStorage.removeItem("responderTrackingProfile");
+          throw new Error("Saved responder profile data is invalid. Reconnect and sign in again.");
+        }
+        if (!profile.active || profile.approvalStatus !== "APPROVED") throw error;
+      }
+
+      if (window.ResponderTracking) await window.ResponderTracking.mount(profile);
+      let incidents = [];
+      try {
+        incidents = await window.EmergencyApi.request("/api/responder/incidents");
+      } catch (error) {
+        if (error.status === 401 || error.status === 403) throw error;
+        const main = document.querySelector("main");
+        if (main) {
+          const offlineMessage = document.createElement("p");
+          offlineMessage.className = "tracking-message";
+          offlineMessage.textContent = `Incident data is unavailable offline: ${error.message}`;
+          main.append(offlineMessage);
+        }
+      }
       const unit = document.querySelector(".unit");
       if (unit) unit.textContent = `${profile.unitName || profile.unitType} · ${profile.fullName}`;
       document.querySelectorAll(".head .badge").forEach((badge) => {
-        badge.textContent = profile.availability.replace("_", " ");
-        badge.className = `badge ${profile.availability.toLowerCase()}`;
+        const availability = profile.availability || "UNKNOWN";
+        badge.textContent = availability.replace("_", " ");
+        badge.className = `badge ${availability.toLowerCase()}`;
       });
 
       const profileValues = {

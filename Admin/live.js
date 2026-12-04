@@ -41,6 +41,14 @@ function renderIncidents(incidents) {
         return;
     }
 
+    function connectEmergencyAlerts() {
+        if (!sessionStorage.getItem("adminAuthToken")) return;
+        window.EmergencyAlerts.connect("admin", {
+            onEmergencyAlert: loadDashboard,
+            onIncidentUpdated: loadDashboard
+        });
+    }
+
     activeIncidents.forEach((incident) => {
         const card = document.createElement("article");
         card.className = "incident-card";
@@ -94,6 +102,7 @@ allActive.addEventListener("click", () => {
     allActive.classList.add("active");
     unassigned.classList.remove("active");
     loadDashboard();
+    connectEmergencyAlerts();
 });
 
 unassigned.addEventListener("click", () => {

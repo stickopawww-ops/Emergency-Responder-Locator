@@ -1,0 +1,154 @@
+.emergency-alerts-root {
+  position: fixed;
+  z-index: 20000;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(390px, calc(100vw - 32px));
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.emergency-alerts-connection {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 1px solid #e6a700;
+  border-radius: 8px;
+  background: #fff8df;
+  color: #503800;
+  font-size: 13px;
+  box-shadow: 0 3px 12px rgb(0 0 0 / 16%);
+}
+
+.emergency-outbox-status {
+  position: fixed;
+  z-index: 19999;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(390px, calc(100vw - 32px));
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e6a700;
+  border-radius: 8px;
+  background: #fff8df;
+  color: #503800;
+  font: 13px/1.4 Arial, Helvetica, sans-serif;
+  box-shadow: 0 3px 12px rgb(0 0 0 / 16%);
+}
+
+.emergency-alert-card {
+  overflow: hidden;
+  border: 2px solid #b91c1c;
+  border-radius: 12px;
+  background: #fff;
+  color: #172033;
+  box-shadow: 0 12px 36px rgb(0 0 0 / 28%);
+}
+
+.emergency-alert-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  background: #b91c1c;
+  color: #fff;
+}
+
+.emergency-alert-header h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.emergency-alert-header span {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: #fff;
+  color: #8f1515;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.emergency-alert-message {
+  margin: 0;
+  padding: 13px 15px 7px;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.emergency-alert-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px 15px 13px;
+}
+
+.emergency-alert-detail {
+  min-width: 0;
+}
+
+.emergency-alert-detail span,
+.emergency-alert-detail strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.emergency-alert-detail span {
+  margin-bottom: 2px;
+  color: #5b6472;
+  font-size: 11px;
+}
+
+.emergency-alert-detail strong {
+  font-size: 12px;
+}
+
+.emergency-alert-feedback {
+  margin: 0;
+  padding: 0 15px 10px;
+  color: #9b1c1c;
+  font-size: 12px;
+}
+
+.emergency-alert-actions {
+  display: flex;
+  gap: 9px;
+  padding: 0 15px 14px;
+}
+
+.emergency-alert-actions button {
+  min-height: 40px;
+  padding: 8px 11px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.emergency-alert-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.emergency-alert-view {
+  flex: 1;
+  background: #ecebff;
+  color: #171052;
+}
+
+.emergency-alert-acknowledge {
+  flex: 1;
+  background: #b91c1c;
+  color: #fff;
+}
+
+@media (max-width: 480px) {
+  .emergency-alerts-root {
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: calc(100vw - 24px);
+  }
+}

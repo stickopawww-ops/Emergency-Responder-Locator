@@ -13,6 +13,15 @@ public class Incident {
     @Column(nullable = false, length = 100)
     String clientId;
 
+    @Column(length = 36)
+    String requestId;
+
+    @Column(length = 160)
+    String requesterName;
+
+    @Column(length = 240)
+    String locationDescription;
+
     @Column(nullable = false, length = 100)
     String category;
 

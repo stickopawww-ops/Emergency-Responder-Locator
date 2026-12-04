@@ -1,0 +1,1 @@
+ALTER TABLE otp_challenges ALTER COLUMN code_hash SET DATA TYPE VARCHAR(255);

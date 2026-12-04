@@ -102,6 +102,122 @@ body {
     overflow: hidden;
 }
 
+.gps-map-controls {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr auto;
+    align-items: end;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.gps-map-controls label {
+    display: grid;
+    gap: 3px;
+    color: #555;
+    font-size: 10px;
+}
+
+.gps-map-controls select,
+.gps-map-controls input,
+.gps-map-controls button {
+    min-width: 0;
+    height: 30px;
+    padding: 3px 5px;
+    border: 1px solid #cfc9ec;
+    border-radius: 5px;
+    background: #fff;
+    color: #111;
+    font-size: 10px;
+}
+
+.gps-map-controls button {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.map-box .leaflet-container {
+    width: 100%;
+    height: 100%;
+    background: #f3f1e9;
+    font-family: Arial, sans-serif;
+}
+
+.map-box .leaflet-control-attribution {
+    font-size: 7px;
+}
+
+.map-box .leaflet-control-zoom a {
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+}
+
+.leaflet-control-layers {
+    border: 1px solid #ded9ef;
+    border-radius: 6px;
+    background: #fff;
+    color: #14124f;
+    box-shadow: 0 1px 5px rgba(20, 18, 79, .18);
+    font-size: 10px;
+}
+
+.leaflet-control-layers-expanded {
+    padding: 5px 8px;
+}
+
+.leaflet-control-layers label {
+    margin: 3px 0;
+    color: #14124f;
+}
+
+.leaflet-control-layers-selector {
+    margin: 0 4px 0 0;
+}
+
+.leaflet-control-layers-separator {
+    border-top-color: #ded9ef;
+}
+
+.leaflet-control-layers-toggle {
+    width: 30px;
+    height: 30px;
+}
+
+.map-brgy-label {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #ffffff;
+    font-size: 7px;
+    font-weight: 700;
+    text-shadow: -1px -1px 2px #151515, 1px -1px 2px #151515, -1px 1px 2px #151515, 1px 1px 2px #151515, 0 0 4px #151515;
+    white-space: nowrap;
+}
+
+.map-brgy-label::before {
+    display: none;
+}
+
+.caption[data-kind="error"] {
+    color: #a32035;
+}
+
+.map-layer-notice {
+    position: absolute;
+    z-index: 1200;
+    right: 8px;
+    bottom: 20px;
+    max-width: 72%;
+    padding: 5px 8px;
+    border: 1px solid #ded9ef;
+    border-radius: 5px;
+    background: #ffffffed;
+    color: #292944;
+    font-size: 10px;
+    line-height: 1.25;
+}
+
 .sea-left {
     position: absolute;
     left: 0;
@@ -241,7 +357,7 @@ body {
 }
 
 .blue {
-    background: #0E7490;
+    background: #2563eb;
 }
 
 .detail {

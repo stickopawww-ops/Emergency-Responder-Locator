@@ -135,7 +135,9 @@ responderList.addEventListener("click", async (event) => {
       "Responder request",
       `Citizen requested ${button.dataset.responder}.`
     );
-    feedback.textContent = `Request recorded as incident #${incident.id}. This app does not place phone calls or notify dispatch.`;
+    feedback.textContent = incident.queued
+      ? "Alert saved on this device; it has NOT been delivered to dispatch. It will retry when this app is online. Call 911 directly for immediate emergencies."
+      : `Emergency alert #${incident.id} saved by the dispatch server. This does not confirm that a dispatcher has seen it; a responder is notified after assignment. Call 911 directly for immediate emergencies.`;
   } catch (error) {
     feedback.textContent = error.message;
   } finally {

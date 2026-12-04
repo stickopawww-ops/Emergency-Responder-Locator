@@ -112,6 +112,19 @@ body {
     font-weight: bold;
 }
 
+.location-btn {
+    display: block;
+    margin-top: 10px;
+    padding: 7px 10px;
+    border: 1px solid #d8d3e8;
+    border-radius: 8px;
+    background: #f7f3ff;
+    color: #14124f;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+}
+
 .available {
     background: #C6F0C8;
     color: #1A7A2E;

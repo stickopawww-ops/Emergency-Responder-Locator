@@ -3,13 +3,14 @@
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -20,32 +21,41 @@ import org.springframework.web.server.ResponseStatusException;
 class ApiController {
     private final ResponderRepository responders;
     private final IncidentRepository incidents;
+    private final IncidentAcknowledgementRepository acknowledgements;
+    private final WorkerGpsRecordRepository workerGpsRecords;
     private final AdminUserRepository admins;
     private final AuthSessionRepository sessions;
     private final OtpChallengeRepository challenges;
     private final AuditEventRepository auditEvents;
     private final PasswordEncoder passwords;
     private final SmsDelivery sms;
+    private final ApplicationEventPublisher eventPublisher;
     private final SecureRandom random = new SecureRandom();
 
     ApiController(
         ResponderRepository responders,
         IncidentRepository incidents,
+        IncidentAcknowledgementRepository acknowledgements,
+        WorkerGpsRecordRepository workerGpsRecords,
         AdminUserRepository admins,
         AuthSessionRepository sessions,
         OtpChallengeRepository challenges,
         AuditEventRepository auditEvents,
         PasswordEncoder passwords,
-        SmsDelivery sms
+        SmsDelivery sms,
+        ApplicationEventPublisher eventPublisher
     ) {
         this.responders = responders;
         this.incidents = incidents;
+        this.acknowledgements = acknowledgements;
+        this.workerGpsRecords = workerGpsRecords;
         this.admins = admins;
         this.sessions = sessions;
         this.challenges = challenges;
         this.auditEvents = auditEvents;
         this.passwords = passwords;
         this.sms = sms;
+        this.eventPublisher = eventPublisher;
     }
 
     @GetMapping("/message")
@@ -231,10 +241,29 @@ class ApiController {
             throw badRequest("A valid client ID is required.");
         }
         validateCoordinates(body.latitude(), body.longitude());
+        String requestId = clean(body.requestId());
+        if (requestId != null) {
+            try {
+                UUID.fromString(requestId);
+            } catch (IllegalArgumentException exception) {
+                throw badRequest("A valid alert request ID is required.");
+            }
+            Optional<Incident> existing = incidents.findByRequestId(requestId);
+            if (existing.isPresent()) {
+                if (!existing.get().clientId.equals(body.clientId())) {
+                    throw conflict("This alert request ID has already been used.");
+                }
+                return ResponseEntity.ok(incidentView(existing.get()));
+            }
+        }
         String priority = body.priority() == null ? "NORMAL" : body.priority().toUpperCase();
         if (!Set.of("NORMAL", "HIGH").contains(priority)) throw badRequest("Priority must be NORMAL or HIGH.");
         Incident incident = new Incident();
         incident.clientId = body.clientId();
+        incident.requestId = requestId;
+        incident.requesterName = clean(body.requesterName());
+        if (incident.requesterName == null) incident.requesterName = "Citizen";
+        incident.locationDescription = clean(body.locationDescription());
         incident.category = body.category().trim();
         incident.description = clean(body.description());
         incident.requesterPhone = body.requesterPhone() == null || body.requesterPhone().isBlank()
@@ -243,7 +272,9 @@ class ApiController {
         incident.latitude = body.latitude();
         incident.longitude = body.longitude();
         incident.status = "OPEN";
-        return ResponseEntity.status(HttpStatus.CREATED).body(incidentView(incidents.save(incident)));
+        Incident saved = incidents.save(incident);
+        publishIncidentEvent("CREATED", saved, null, null);
+        return ResponseEntity.status(HttpStatus.CREATED).body(incidentView(saved));
     }
 
     @GetMapping("/incidents/by-client/{clientId}")
@@ -279,6 +310,186 @@ class ApiController {
         Responder responder = requireApprovedResponder(request);
         return incidents.findByAssignedResponder_IdOrderByCreatedAtDesc(responder.id)
             .stream().map(this::incidentView).toList();
+    }
+
+    @PostMapping("/responder/gps/batch")
+    @Transactional
+    ResponseEntity<Map<String, Object>> receiveWorkerGpsBatch(
+        HttpServletRequest request,
+        @Valid @RequestBody GpsBatchRequest body
+    ) {
+        Responder responder = requireApprovedResponder(request);
+        if (body.records() == null || body.records().isEmpty() || body.records().size() > 500) {
+            throw badRequest("A GPS batch must contain between 1 and 500 records.");
+        }
+
+        Instant receivedAt = Instant.now();
+        List<WorkerGpsRecord> records = new ArrayList<>(body.records().size());
+        for (GpsRecordRequest item : body.records()) {
+            if (!responder.id.equals(item.workerId())) {
+                throw forbidden("Responders can only submit their own GPS records.");
+            }
+            validateCoordinates(item.latitude(), item.longitude());
+            if (item.accuracy() == null || !Double.isFinite(item.accuracy()) || item.accuracy() < 0) {
+                throw badRequest("GPS accuracy must be a non-negative number.");
+            }
+            if (item.timestamp() == null || item.timestamp().isAfter(receivedAt.plusSeconds(300))) {
+                throw badRequest("GPS timestamps are required and cannot be more than five minutes in the future.");
+            }
+
+            WorkerGpsRecord record = new WorkerGpsRecord();
+            record.workerId = responder.id;
+            record.latitude = item.latitude();
+            record.longitude = item.longitude();
+            record.accuracy = item.accuracy();
+            record.timestamp = item.timestamp();
+            record.receivedAt = receivedAt;
+            records.add(record);
+        }
+
+        List<WorkerGpsRecord> saved = records.isEmpty() ? List.of() : workerGpsRecords.saveAll(records);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("workerId", responder.id);
+        response.put("acceptedCount", saved.size());
+        response.put("records", saved.stream().map(this::workerGpsRecordView).toList());
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @GetMapping("/responder/gps/latest")
+    @Transactional(readOnly = true)
+    Map<String, Object> responderLatestGps(HttpServletRequest request) {
+        Responder responder = requireApprovedResponder(request);
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("workerId", responder.id);
+        response.put("position", workerGpsRecords
+            .findFirstByWorkerIdOrderByTimestampDescIdDesc(responder.id)
+            .map(this::workerGpsRecordView)
+            .orElse(null));
+        return response;
+    }
+
+    @GetMapping("/responder/gps/history")
+    @Transactional(readOnly = true)
+    List<Map<String, Object>> responderGpsHistory(
+        HttpServletRequest request,
+        @RequestParam(defaultValue = "100") int limit
+    ) {
+        Responder responder = requireApprovedResponder(request);
+        return workerGpsRecords.findByWorkerIdOrderByTimestampDescIdDesc(
+                responder.id, PageRequest.of(0, validateGpsLimit(limit)))
+            .stream().map(this::workerGpsRecordView).toList();
+    }
+
+    @GetMapping("/admin/gps/latest")
+    @Transactional(readOnly = true)
+    List<Map<String, Object>> adminLatestGps(HttpServletRequest request) {
+        requireAdmin(request);
+        List<WorkerGpsRecord> latest = workerGpsRecords.findLatestByWorker();
+        Map<Long, Responder> workersById = responders.findAllById(
+                latest.stream().map(record -> record.workerId).distinct().toList())
+            .stream().collect(java.util.stream.Collectors.toMap(worker -> worker.id, worker -> worker));
+        return latest.stream().map(record -> {
+            Map<String, Object> view = workerGpsRecordView(record);
+            Responder worker = workersById.get(record.workerId);
+            view.put("workerName", worker == null ? null : worker.fullName);
+            view.put("unitName", worker == null ? null : worker.unitName);
+            view.put("unitType", worker == null ? null : worker.unitType);
+            return view;
+        }).toList();
+    }
+
+    @GetMapping("/admin/responders/{workerId}/gps/history")
+    @Transactional(readOnly = true)
+    List<Map<String, Object>> adminGpsHistory(
+        HttpServletRequest request,
+        @PathVariable Long workerId,
+        @RequestParam(defaultValue = "100") int limit
+    ) {
+        requireAdmin(request);
+        if (!responders.existsById(workerId)) throw notFound("Responder not found.");
+        return workerGpsRecords.findByWorkerIdOrderByTimestampDescIdDesc(
+                workerId, PageRequest.of(0, validateGpsLimit(limit)))
+            .stream().map(this::workerGpsRecordView).toList();
+    }
+
+    @PostMapping("/tracking/locations")
+    @Transactional
+    ResponseEntity<Map<String, Object>> receiveTrackingLocations(
+        HttpServletRequest request,
+        @Valid @RequestBody TrackingBatchRequest body
+    ) {
+        Responder responder = requireApprovedResponder(request);
+        Instant receivedAt = Instant.now();
+        Map<String, TrackingLocationRequest> uniqueRecords = new LinkedHashMap<>();
+        for (TrackingLocationRequest item : body.records()) {
+            if (!responder.id.equals(item.workerId())) {
+                throw forbidden("Responders can only submit their own GPS records.");
+            }
+            validateTrackingLocation(item, receivedAt);
+            uniqueRecords.putIfAbsent(item.clientId(), item);
+        }
+
+        Set<String> existingClientIds = workerGpsRecords.findAllByClientIdIn(uniqueRecords.keySet())
+            .stream().map(record -> record.clientId).collect(java.util.stream.Collectors.toSet());
+        List<WorkerGpsRecord> records = uniqueRecords.values().stream()
+            .filter(item -> !existingClientIds.contains(item.clientId()))
+            .map(item -> {
+                WorkerGpsRecord record = new WorkerGpsRecord();
+                record.workerId = responder.id;
+                record.clientId = item.clientId();
+                record.latitude = item.latitude();
+                record.longitude = item.longitude();
+                record.accuracy = item.accuracy();
+                record.speed = item.speed();
+                record.heading = item.heading();
+                record.timestamp = item.timestamp();
+                record.receivedAt = receivedAt;
+                return record;
+            }).toList();
+        List<WorkerGpsRecord> saved = records.isEmpty() ? List.of() : workerGpsRecords.saveAll(records);
+        int duplicateCount = body.records().size() - saved.size();
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("workerId", responder.id);
+        response.put("acceptedCount", saved.size());
+        response.put("duplicateCount", duplicateCount);
+        response.put("records", saved.stream().map(this::workerGpsRecordView).toList());
+        return ResponseEntity.status(saved.isEmpty() ? HttpStatus.OK : HttpStatus.CREATED).body(response);
+    }
+
+    @GetMapping("/tracking/workers/latest")
+    @Transactional(readOnly = true)
+    List<Map<String, Object>> trackingWorkersLatest(HttpServletRequest request) {
+        requireAdmin(request);
+        List<WorkerGpsRecord> latest = workerGpsRecords.findLatestByWorker();
+        Map<Long, Responder> workersById = responders.findAllById(
+                latest.stream().map(record -> record.workerId).distinct().toList())
+            .stream().collect(java.util.stream.Collectors.toMap(worker -> worker.id, worker -> worker));
+        return latest.stream().map(record -> {
+            Map<String, Object> view = workerGpsRecordView(record);
+            Responder worker = workersById.get(record.workerId);
+            view.put("workerName", worker == null ? null : worker.fullName);
+            view.put("unitName", worker == null ? null : worker.unitName);
+            view.put("unitType", worker == null ? null : worker.unitType);
+            return view;
+        }).toList();
+    }
+
+    @GetMapping("/tracking/workers/{workerId}/history")
+    @Transactional(readOnly = true)
+    List<Map<String, Object>> trackingWorkerHistory(
+        HttpServletRequest request,
+        @PathVariable Long workerId,
+        @RequestParam(required = false) Instant from,
+        @RequestParam(required = false) Instant to
+    ) {
+        requireAdmin(request);
+        if (!responders.existsById(workerId)) throw notFound("Responder not found.");
+        if (from != null && to != null && from.isAfter(to)) {
+            throw badRequest("The start of the date range must be before its end.");
+        }
+        return workerGpsRecords.findHistoryWithin(
+                workerId, from, to, PageRequest.of(0, 5000))
+            .stream().map(this::workerGpsRecordView).toList();
     }
 
     @PatchMapping("/responder/incidents/{id}/resolve")
@@ -344,7 +555,48 @@ class ApiController {
         incident.updatedAt = Instant.now();
         responder.availability = "BUSY";
         recordAudit(admin, "ASSIGN_INCIDENT", "INCIDENT", incident.id);
+        publishIncidentEvent("ASSIGNED", incident, "RESPONDER", responder.id);
         return incidentView(incident);
+    }
+
+    @PostMapping("/incidents/{id}/acknowledge")
+    @Transactional
+    Map<String, Object> acknowledgeIncident(HttpServletRequest request, @PathVariable Long id) {
+        AuthSession session = authenticatedRequest(request, null);
+        Incident incident = incidents.findById(id).orElseThrow(() -> notFound("Incident not found."));
+        if (!Set.of("OPEN", "ASSIGNED").contains(incident.status)) {
+            throw conflict("Only active incidents can be acknowledged.");
+        }
+
+        if ("ADMIN".equals(session.role)) {
+            admins.findById(session.subjectId).filter(admin -> admin.active)
+                .orElseThrow(() -> unauthorized("Admin account is unavailable."));
+        } else if ("RESPONDER".equals(session.role)) {
+            Responder responder = requireApprovedResponder(request);
+            if (incident.assignedResponder == null ||
+                !incident.assignedResponder.id.equals(responder.id)) {
+                throw forbidden("This incident is not assigned to your unit.");
+            }
+        } else {
+            throw forbidden("This account cannot acknowledge emergency incidents.");
+        }
+
+        boolean newlyAcknowledged = acknowledgements
+            .findByIncident_IdAndRoleAndSubjectId(incident.id, session.role, session.subjectId)
+            .isEmpty();
+        if (newlyAcknowledged) {
+            IncidentAcknowledgement acknowledgement = new IncidentAcknowledgement();
+            acknowledgement.incident = incident;
+            acknowledgement.role = session.role;
+            acknowledgement.subjectId = session.subjectId;
+            acknowledgement.acknowledgedAt = Instant.now();
+            acknowledgements.save(acknowledgement);
+            publishIncidentEvent("ACKNOWLEDGED", incident, session.role, session.subjectId);
+        }
+
+        Map<String, Object> response = incidentView(incident);
+        response.put("acknowledged", true);
+        return response;
     }
 
     @PatchMapping("/admin/incidents/{id}/status")
@@ -389,6 +641,9 @@ class ApiController {
         responder.unitType = body.unitType().trim();
         responder.unitName = clean(body.unitName());
         responder.baseStation = clean(body.baseStation());
+        validateCoordinates(body.latitude(), body.longitude());
+        responder.latitude = body.latitude();
+        responder.longitude = body.longitude();
         responder.availability = body.availability() == null
             ? "OFF_DUTY" : validateAvailability(body.availability());
         responder.approvalStatus = "APPROVED";
@@ -396,6 +651,21 @@ class ApiController {
         Responder saved = responders.save(responder);
         recordAudit(admin, "CREATE_RESPONDER", "RESPONDER", saved.id);
         return ResponseEntity.status(HttpStatus.CREATED).body(responderView(saved));
+    }
+
+    @PatchMapping("/admin/responders/{id}/location")
+    @Transactional
+    Map<String, Object> updateResponderLocation(
+        HttpServletRequest request, @PathVariable Long id, @Valid @RequestBody ResponderLocationRequest body
+    ) {
+        AdminUser admin = requireAdmin(request);
+        validateCoordinates(body.latitude(), body.longitude());
+        Responder responder = responders.findById(id)
+            .orElseThrow(() -> notFound("Responder not found."));
+        responder.latitude = body.latitude();
+        responder.longitude = body.longitude();
+        recordAudit(admin, "UPDATE_RESPONDER_LOCATION", "RESPONDER", responder.id);
+        return responderView(responder);
     }
 
     @GetMapping("/admin/approvals")
@@ -517,7 +787,7 @@ class ApiController {
         random.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         AuthSession session = new AuthSession();
-        session.tokenHash = sha256(token);
+        session.tokenHash = SessionTokenHasher.sha256(token);
         session.role = role;
         session.subjectId = subjectId;
         session.expiresAt = Instant.now().plus(duration);
@@ -527,7 +797,8 @@ class ApiController {
 
     private AuthSession authenticate(String token, String expectedRole) {
         if (token == null || token.isBlank()) throw unauthorized("Authentication is required.");
-        AuthSession session = sessions.findByTokenHashAndRevokedAtIsNullAndExpiresAtAfter(sha256(token), Instant.now())
+        AuthSession session = sessions.findByTokenHashAndRevokedAtIsNullAndExpiresAtAfter(
+                SessionTokenHasher.sha256(token), Instant.now())
             .orElseThrow(() -> unauthorized("Session is invalid or expired."));
         if (expectedRole != null && !expectedRole.equals(session.role)) throw forbidden("This account cannot access that resource.");
         return session;
@@ -581,6 +852,8 @@ class ApiController {
         view.put("unitType", responder.unitType);
         view.put("unitName", responder.unitName);
         view.put("baseStation", responder.baseStation);
+        view.put("latitude", responder.latitude);
+        view.put("longitude", responder.longitude);
         view.put("approvalStatus", responder.approvalStatus);
         view.put("rejectionReason", responder.rejectionReason);
         view.put("availability", responder.availability);
@@ -599,22 +872,65 @@ class ApiController {
     }
 
     private Map<String, Object> incidentView(Incident incident) {
+        return IncidentView.from(incident);
+    }
+
+    private void publishIncidentEvent(
+        String action,
+        Incident incident,
+        String targetRole,
+        Long targetSubjectId
+    ) {
+        eventPublisher.publishEvent(new IncidentAlertEvent(
+            action,
+            incidentView(incident),
+            targetRole,
+            targetSubjectId
+        ));
+    }
+
+    private Map<String, Object> workerGpsRecordView(WorkerGpsRecord record) {
         Map<String, Object> view = new LinkedHashMap<>();
-        view.put("id", incident.id);
-        view.put("clientId", incident.clientId);
-        view.put("category", incident.category);
-        view.put("description", incident.description);
-        view.put("requesterPhone", incident.requesterPhone);
-        view.put("priority", incident.priority);
-        view.put("latitude", incident.latitude);
-        view.put("longitude", incident.longitude);
-        view.put("status", incident.status);
-        view.put("assignedResponderId", incident.assignedResponder == null ? null : incident.assignedResponder.id);
-        view.put("assignedResponderName", incident.assignedResponder == null ? null
-            : Optional.ofNullable(incident.assignedResponder.unitName).orElse(incident.assignedResponder.fullName));
-        view.put("createdAt", incident.createdAt);
-        view.put("updatedAt", incident.updatedAt);
+        view.put("id", record.id);
+        view.put("clientId", record.clientId);
+        view.put("workerId", record.workerId);
+        view.put("latitude", record.latitude);
+        view.put("longitude", record.longitude);
+        view.put("accuracy", record.accuracy);
+        view.put("speed", record.speed);
+        view.put("heading", record.heading);
+        view.put("timestamp", record.timestamp);
+        view.put("receivedAt", record.receivedAt);
         return view;
+    }
+
+    private static void validateTrackingLocation(TrackingLocationRequest item, Instant receivedAt) {
+        try {
+            if (!UUID.fromString(item.clientId()).toString().equals(item.clientId())) {
+                throw badRequest("Tracking record IDs must be canonical UUIDs.");
+            }
+        } catch (IllegalArgumentException error) {
+            throw badRequest("Tracking record IDs must be canonical UUIDs.");
+        }
+        validateCoordinates(item.latitude(), item.longitude());
+        if (item.accuracy() == null || !Double.isFinite(item.accuracy()) || item.accuracy() < 0) {
+            throw badRequest("GPS accuracy must be a non-negative number.");
+        }
+        if (item.speed() != null && (!Double.isFinite(item.speed()) || item.speed() < 0)) {
+            throw badRequest("GPS speed must be a non-negative number.");
+        }
+        if (item.heading() != null &&
+            (!Double.isFinite(item.heading()) || item.heading() < 0 || item.heading() > 360)) {
+            throw badRequest("GPS heading must be between 0 and 360 degrees.");
+        }
+        if (item.timestamp() == null || item.timestamp().isAfter(receivedAt.plusSeconds(300))) {
+            throw badRequest("GPS timestamps are required and cannot be more than five minutes in the future.");
+        }
+    }
+
+    private static int validateGpsLimit(int limit) {
+        if (limit < 1 || limit > 500) throw badRequest("GPS history limit must be between 1 and 500.");
+        return limit;
     }
 
     private static String validateAvailability(String value) {
@@ -625,9 +941,10 @@ class ApiController {
         return status;
     }
 
-    private static void validateCoordinates(Double latitude, Double longitude) {
+    static void validateCoordinates(Double latitude, Double longitude) {
         if ((latitude == null) != (longitude == null)) throw badRequest("Latitude and longitude must be provided together.");
-        if (latitude != null && (latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)) {
+        if (latitude != null && (!Double.isFinite(latitude) || !Double.isFinite(longitude)
+            || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)) {
             throw badRequest("Coordinates are outside the valid range.");
         }
     }
@@ -639,15 +956,6 @@ class ApiController {
 
     private static String clean(String value) {
         return value == null || value.isBlank() ? null : value.trim();
-    }
-
-    private static String sha256(String value) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                .digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        } catch (java.security.NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("SHA-256 is unavailable.", exception);
-        }
     }
 
     private static ResponseStatusException badRequest(String message) {
@@ -685,6 +993,9 @@ class ApiController {
     record AdminLoginRequest(@NotBlank @Email String email, @NotBlank String password) {}
     record IncidentRequest(
         @NotBlank @Size(max = 100) String clientId,
+        @Size(max = 36) String requestId,
+        @Size(max = 160) String requesterName,
+        @Size(max = 240) String locationDescription,
         @NotBlank @Size(max = 100) String category,
         @Size(max = 2000) String description,
         String requesterPhone,
@@ -701,7 +1012,32 @@ class ApiController {
         @NotBlank @Size(max = 80) String unitType,
         @Size(max = 160) String unitName,
         @Size(max = 240) String baseStation,
-        String availability
+        String availability,
+        @DecimalMin("-90.0") @DecimalMax("90.0") Double latitude,
+        @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude
+    ) {}
+    record ResponderLocationRequest(
+        @DecimalMin("-90.0") @DecimalMax("90.0") Double latitude,
+        @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude
+    ) {}
+    record GpsBatchRequest(@NotEmpty @Size(max = 500) List<@Valid GpsRecordRequest> records) {}
+    record GpsRecordRequest(
+        @NotNull @Positive Long workerId,
+        @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") Double latitude,
+        @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude,
+        @NotNull @PositiveOrZero Double accuracy,
+        @NotNull Instant timestamp
+    ) {}
+    record TrackingBatchRequest(@NotEmpty @Size(max = 50) List<@Valid TrackingLocationRequest> records) {}
+    record TrackingLocationRequest(
+        @NotBlank @Size(max = 36) String clientId,
+        @NotNull @Positive Long workerId,
+        @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") Double latitude,
+        @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude,
+        @NotNull @PositiveOrZero Double accuracy,
+        @PositiveOrZero Double speed,
+        @DecimalMin("0.0") @DecimalMax("360.0") Double heading,
+        @NotNull Instant timestamp
     ) {}
     record ApprovalRequest(@NotBlank String status, @Size(max = 500) String rejectionReason) {}
 }

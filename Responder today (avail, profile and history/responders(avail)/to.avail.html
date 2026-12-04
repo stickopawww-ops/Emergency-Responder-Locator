@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Today · Cebu Admin</title>
+  <link rel="manifest" href="../../tracking.webmanifest">
+  <link rel="stylesheet" href="../../responder-tracking.css">
+  <link rel="stylesheet" href="../../Citizen/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="to.avail.css">
 </head>
 <body>
@@ -22,7 +25,7 @@
         <div class="stat"><b>5</b><span>Avg min</span></div>
         <div class="stat"><b>3h 30min</b><span>On duty</span></div>
       </div>
-      <div class="map" role="img" aria-label="Map of your area"><div class="pin"></div><small>Cebu City · Your position</small></div>
+      <div class="map" id="responderTrackingMap" role="application" aria-label="Offline map of Ginatilan, Cebu"></div>
       <div class="empty"><h2>No active calls</h2><p>Dispatch will let you know<br>when you are assigned.</p></div>
     </main>
     <nav class="nav">
@@ -32,6 +35,8 @@
     </nav>
   </div>
   <script src="../../api-client.js"></script>
+  <script src="../../Citizen/vendor/leaflet/leaflet.js"></script>
+  <script src="../../responder-tracking.js"></script>
   <script src="../../responder-app.js"></script>
   <script src="to.avail.js"></script>
 </body>

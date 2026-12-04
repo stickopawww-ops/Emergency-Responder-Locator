@@ -38,10 +38,13 @@ class BackendConfiguration {
 
     @Bean
     CorsConfigurationSource corsConfigurationSource(
-        @Value("${app.cors.allowed-origins:http://localhost:5500,http://127.0.0.1:5500}") String configuredOrigins
+        @Value("${app.cors.allowed-origins:http://localhost:5500,http://127.0.0.1:5500}") String configuredOrigins,
+        @Value("${app.cors.allowed-origin-patterns:http://192.168.*:*,http://10.*:*,http://172.*:*,https://192.168.*:*,https://10.*:*,https://172.*:*}") String configuredOriginPatterns
     ) {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(Arrays.stream(configuredOrigins.split(","))
+            .map(String::trim).filter(origin -> !origin.isEmpty()).toList());
+        configuration.setAllowedOriginPatterns(Arrays.stream(configuredOriginPatterns.split(","))
             .map(String::trim).filter(origin -> !origin.isEmpty()).toList());
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));

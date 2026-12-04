@@ -1,0 +1,147 @@
+.map-container .leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: #f3f1e9;
+  font-family: Arial, sans-serif;
+}
+
+.map-container .leaflet-control-attribution {
+  font-size: 7px;
+  line-height: 1.2;
+}
+
+.map-container .leaflet-control-zoom a {
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+}
+
+.leaflet-control-layers {
+  border: 1px solid #ded9ef;
+  border-radius: 6px;
+  background: #fff;
+  color: #14124f;
+  box-shadow: 0 1px 5px rgba(20, 18, 79, .18);
+  font-size: 9px;
+}
+
+.leaflet-control-layers-expanded {
+  padding: 5px 7px;
+}
+
+.leaflet-control-layers label {
+  margin: 3px 0;
+  color: #14124f;
+}
+
+.leaflet-control-layers-selector {
+  margin: 0 4px 0 0;
+}
+
+.leaflet-control-layers-separator {
+  border-top-color: #ded9ef;
+}
+
+.leaflet-control-layers-toggle {
+  width: 28px;
+  height: 28px;
+}
+
+.map-center-control button {
+  display: block;
+  min-height: 28px;
+  padding: 0 7px;
+  border: 0;
+  background: #ffffff;
+  color: #14124f;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.map-center-control button:disabled {
+  color: #77758c;
+  cursor: not-allowed;
+}
+
+.map-location-status {
+  position: absolute;
+  z-index: 1000;
+  top: 4px;
+  left: 30px;
+  max-width: calc(100% - 130px);
+  padding: 3px 6px;
+  border: 1px solid #e2ddf0;
+  border-radius: 5px;
+  background: #ffffffed;
+  color: #292944;
+  font-size: 8px;
+  line-height: 1.25;
+}
+
+.map-brgy-label {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #ffffff;
+  font-size: 7px;
+  font-weight: 700;
+  text-shadow:
+    -1px -1px 2px #151515,
+    1px -1px 2px #151515,
+    -1px 1px 2px #151515,
+    1px 1px 2px #151515,
+    0 0 4px #151515;
+  white-space: nowrap;
+}
+
+.map-brgy-label::before {
+  display: none;
+}
+
+.map-location-feedback {
+  position: absolute;
+  z-index: 1000;
+  right: 4px;
+  bottom: 4px;
+  max-width: 70%;
+  padding: 3px 6px;
+  border: 1px solid #e2ddf0;
+  border-radius: 5px;
+  background: #ffffffed;
+  color: #292944;
+  font-size: 8px;
+  line-height: 1.25;
+}
+
+.map-layer-notice {
+  position: absolute;
+  z-index: 1200;
+  right: 6px;
+  bottom: 20px;
+  max-width: 72%;
+  padding: 4px 7px;
+  border: 1px solid #ded9ef;
+  border-radius: 5px;
+  background: #ffffffed;
+  color: #292944;
+  font-size: 9px;
+  line-height: 1.25;
+}
+
+.map-selected-card {
+  outline: 2px solid #8a85d6;
+  outline-offset: 1px;
+}
+
+.emergency-call-feedback {
+  margin: 8px 10px;
+  padding: 8px 10px;
+  border: 1px solid #ded9ef;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #292944;
+  font-size: 11px;
+  line-height: 1.4;
+}
