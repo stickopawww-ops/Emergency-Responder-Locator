@@ -118,6 +118,68 @@
       : "Satellite not available offline.");
   }
 
+  function addMapSizeControl(mapElement) {
+    let displayState = "normal";
+    let maximizeButton;
+    let minimizeButton;
+    let restoreButton;
+    const control = L.control({ position: "topright" });
+
+    function invalidateMapSize() {
+      window.requestAnimationFrame(() => map.invalidateSize());
+      window.setTimeout(() => map.invalidateSize(), 250);
+    }
+
+    function setDisplayState(nextState) {
+      displayState = nextState;
+      mapElement.classList.toggle("map-is-maximized", nextState === "maximized");
+      mapElement.classList.toggle("map-is-minimized", nextState === "minimized");
+      document.body.classList.toggle("map-size-panel-open", nextState !== "normal");
+      document.body.classList.toggle("map-size-panel-maximized", nextState === "maximized");
+      maximizeButton.hidden = nextState === "maximized";
+      minimizeButton.hidden = nextState !== "maximized";
+      restoreButton.hidden = nextState === "normal";
+      invalidateMapSize();
+    }
+
+    control.onAdd = () => {
+      const container = L.DomUtil.create("div", "leaflet-bar map-size-control");
+      const createButton = (label, text, action) => {
+        const button = L.DomUtil.create("button", "map-size-button", container);
+        button.type = "button";
+        button.textContent = text;
+        button.setAttribute("aria-label", label);
+        button.title = label;
+        button.addEventListener("click", action);
+        return button;
+      };
+
+      maximizeButton = createButton("Maximize map", "⛶", () => setDisplayState("maximized"));
+      minimizeButton = createButton("Minimize map", "−", () => setDisplayState("minimized"));
+      restoreButton = createButton("Restore map size", "↙", () => setDisplayState("normal"));
+      minimizeButton.hidden = true;
+      restoreButton.hidden = true;
+      L.DomEvent.disableClickPropagation(container);
+      L.DomEvent.disableScrollPropagation(container);
+      return container;
+    };
+
+    control.addTo(map);
+    mapElement.addEventListener("transitionend", (event) => {
+      if (event.target === mapElement) map.invalidateSize();
+    });
+    window.addEventListener("resize", () => {
+      if (displayState !== "normal") invalidateMapSize();
+    });
+    window.addEventListener("orientationchange", invalidateMapSize);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", invalidateMapSize);
+    }
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && displayState !== "normal") setDisplayState("normal");
+    });
+  }
+
   function haversineDistanceKm(from, to) {
     const radians = (degrees) => degrees * Math.PI / 180;
     const latitudeDelta = radians(to.latitude - from.latitude);
@@ -438,6 +500,7 @@
       maxZoom: 18,
       maxBoundsViscosity: 1
     }).setView([9.5699, 123.3124], 11);
+    addMapSizeControl(mapElement);
     map.createPane("roadsPane").style.zIndex = "350";
     map.createPane("boundaryPane").style.zIndex = "450";
     map.createPane("trailPane").style.zIndex = "560";
@@ -501,22 +564,21 @@
         loadGeoJson("map-data/barangays.geojson")
       ]);
       const municipalityLayer = L.geoJSON(municipality, {
+        interactive: false,
         style: {
-          color: "#ffd43b",
-          dashArray: "5 3",
-          fillColor: "#ffd43b",
-          fillOpacity: 0.05,
-          weight: 3,
+          opacity: 0,
+          fillOpacity: 0,
+          weight: 0,
           pane: "boundaryPane"
         }
       }).addTo(map);
       const barangayLayer = L.geoJSON(barangays, {
+        interactive: false,
         onEachFeature: addBarangayLabels,
         style: {
-          color: "#ffe066",
-          fillColor: "#ffe066",
-          fillOpacity: 0.025,
-          weight: 2,
+          opacity: 0,
+          fillOpacity: 0,
+          weight: 0,
           pane: "boundaryPane"
         }
       }).addTo(map);

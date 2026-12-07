@@ -509,10 +509,12 @@
         barangaysResponse.json()
       ]);
       const municipalLayer = L.geoJSON(municipality, {
-        style: { color: "#25205a", weight: 2, dashArray: "4 3", fillOpacity: 0.04 }
+        interactive: false,
+        style: { opacity: 0, weight: 0, fillOpacity: 0 }
       }).addTo(map);
       L.geoJSON(barangays, {
-        style: { color: "#8984dc", weight: 1, fillOpacity: 0.02 },
+        interactive: false,
+        style: { opacity: 0, weight: 0, fillOpacity: 0 },
         onEachFeature: (feature, layer) => {
           const label = document.createElement("span");
           label.textContent = feature.properties.name;

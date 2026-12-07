@@ -286,13 +286,12 @@
         roadsResponse.json()
       ]);
       const municipalLayer = L.geoJSON(municipality, {
+        interactive: false,
         pane: "boundaryPane",
         style: {
-          color: "#ffd43b",
-          weight: 3,
-          dashArray: "5 3",
-          fillColor: "#ffd43b",
-          fillOpacity: 0.04
+          opacity: 0,
+          weight: 0,
+          fillOpacity: 0
         }
       }).addTo(map);
       municipalityBounds = municipalLayer.getBounds();
@@ -314,12 +313,12 @@
         map.setView(alertCoordinates, 16, { animate: false });
       }
       L.geoJSON(barangays, {
+        interactive: false,
         pane: "boundaryPane",
         style: {
-          color: "#ffe066",
-          weight: 2,
-          fillColor: "#ffe066",
-          fillOpacity: 0.02
+          opacity: 0,
+          weight: 0,
+          fillOpacity: 0
         },
         onEachFeature: (feature, layer) => {
           const label = document.createElement("span");

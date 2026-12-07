@@ -12,7 +12,7 @@ public class AdminUser {
     @Column(nullable = false, unique = true)
     String email;
 
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false, length = 255)
     String passwordHash;
 
     @Column(nullable = false, length = 160)

@@ -6,9 +6,11 @@
   <title>Emergency Responder Locator</title>
   <link rel="stylesheet" href="citizen.css" />
   <link rel="stylesheet" href="citizen-shell.css" />
+  <link rel="stylesheet" href="citizen-gps.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
   <script src="../api-client.js" defer></script>
   <script src="citizen.js" defer></script>
+  <script src="citizen-gps.js" defer></script>
 </head>
 <body>
   <div class="phone">
@@ -36,6 +38,40 @@
         </svg>
       </button>
     </div>
+
+    <section class="citizen-gps-panel" aria-labelledby="citizenGpsTitle">
+      <h2 id="citizenGpsTitle">GPS location sharing</h2>
+      <p class="citizen-gps-notice">
+        With your consent, this page saves GPS readings locally and synchronizes them to the Spring Boot
+        server when it is reachable. The sharing token is limited to uploading this session's readings.
+        Dashboard viewing and background tracking are not included yet; keep this page open while tracking.
+      </p>
+      <label class="citizen-gps-consent">
+        <input id="citizenGpsConsent" type="checkbox" />
+        <span>I agree to record my location and upload these readings to the server for this sharing session.</span>
+      </label>
+      <div class="citizen-gps-actions">
+        <button id="citizenGpsStart" type="button" disabled>Start GPS Tracking</button>
+        <button id="citizenGpsStop" type="button" disabled>Stop GPS Tracking</button>
+      </div>
+      <p id="citizenGpsStatus" class="citizen-gps-status" role="status" aria-live="polite">
+        Tracking is stopped.
+      </p>
+      <dl class="citizen-gps-details">
+        <div><dt>GPS status</dt><dd id="citizenGpsConnection">Not tracking</dd></div>
+        <div><dt>Latitude</dt><dd id="citizenGpsLatitude">—</dd></div>
+        <div><dt>Longitude</dt><dd id="citizenGpsLongitude">—</dd></div>
+        <div><dt>Accuracy</dt><dd id="citizenGpsAccuracy">—</dd></div>
+        <div><dt>Last location update</dt><dd id="citizenGpsUpdatedAt">—</dd></div>
+        <div><dt>Network</dt><dd id="citizenGpsNetwork">Checking…</dd></div>
+        <div><dt>Pending synchronization</dt><dd id="citizenGpsPending">Checking…</dd></div>
+        <div><dt>Synchronized records</dt><dd id="citizenGpsSynced">Checking…</dd></div>
+        <div><dt>Last successful sync</dt><dd id="citizenGpsLastSync">—</dd></div>
+      </dl>
+      <p id="citizenGpsSyncStatus" class="citizen-gps-sync-note" role="status" aria-live="polite">
+        Synchronization status is checking.
+      </p>
+    </section>
 
     <div class="title">
       <h3>Who do you need help from?</h3>

@@ -16,7 +16,7 @@ public class Responder {
     @Column(unique = true, length = 32)
     String phone;
 
-    @Column(length = 100)
+    @Column(length = 255)
     String passwordHash;
 
     @Column(nullable = false, length = 80)

@@ -15,7 +15,7 @@ public class OtpChallenge {
 
     Long subjectId;
 
-    @Column(nullable = false, length = 100)
+    @Column(nullable = false, length = 255)
     String codeHash;
 
     @Column(nullable = false)

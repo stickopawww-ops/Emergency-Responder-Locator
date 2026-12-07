@@ -1,6 +1,6 @@
 importScripts("/map-layer-config.js");
 
-const CACHE_NAME = "ginatilan-offline-map-v11";
+const CACHE_NAME = "ginatilan-offline-map-v12";
 const SATELLITE_CACHE_NAME = "ginatilan-satellite-tiles-v1";
 const TILE_METADATA_DB_NAME = "ginatilan-satellite-cache";
 const TILE_METADATA_DB_VERSION = 1;
