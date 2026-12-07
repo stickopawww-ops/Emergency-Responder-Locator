@@ -3,10 +3,13 @@ Cebu Emergency Finder
 Static HTML, CSS, and JavaScript frontend connected to the companion Spring Boot backend.
 
 Run locally
-Start the Spring Boot backend as described in the Backend README.
-Configure the admin bootstrap account before starting the backend.
-In VS Code, serve this repository using Live Server on port 5500.
-Open index.html in your browser.
+Requirements: Java 25+, Maven 3.9+, and the VS Code Live Server extension.
+
+1. From the repository root, run `npm start` to start the Spring Boot API on port 8080.
+2. In VS Code, use Live Server to serve this repository on port 5500.
+3. Open `index.html` through Live Server, not through `file://`.
+
+Configure the admin bootstrap account before starting the backend if this is a fresh database. See the Backend README for the required environment variables.
 
 Development OTP codes appear in the backend terminal. Responder accounts remain pending until approved by an administrator through the Admin Approval page.
 

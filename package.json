@@ -1,10 +1,10 @@
 {
   "name": "emergency-responder-locator",
   "version": "1.0.0",
-  "description": "This project is a static HTML, CSS, and vanilla JavaScript prototype. No build step or package installation is required; serve the repository root with any static file server and open `index.html`. ES modules require HTTP serving in browsers that do not allow modules from `file://`.",
+  "description": "Static HTML frontend with a Spring Boot API in the backend directory. Serve the repository root with VS Code Live Server and run the API with npm start.",
   "main": "index.js",
   "scripts": {
-    "start": "node server.js",
+    "start": "cd backend && mvn spring-boot:run",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

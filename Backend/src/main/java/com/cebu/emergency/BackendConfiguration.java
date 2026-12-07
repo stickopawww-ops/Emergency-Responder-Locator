@@ -36,11 +36,12 @@ class BackendConfiguration {
             .build();
     }
 
-    @Bean
-    CorsConfigurationSource corsConfigurationSource(
-        @Value("${app.cors.allowed-origins:http://localhost:5500,http://127.0.0.1:5500}") String configuredOrigins
-    ) {
-        CorsConfiguration configuration = new CorsConfiguration();
+   @Bean
+CorsConfigurationSource corsConfigurationSource(
+    @Value("${app.cors.allowed-origins:http://localhost:5500,http://127.0.0.1:5500,http://127.0.0.1:5502}") String configuredOrigins
+) {
+    CorsConfiguration configuration = new CorsConfiguration();
+
         configuration.setAllowedOrigins(Arrays.stream(configuredOrigins.split(","))
             .map(String::trim).filter(origin -> !origin.isEmpty()).toList());
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PATCH", "DELETE", "OPTIONS"));
@@ -93,28 +94,71 @@ class BackendConfiguration {
         };
     }
 
-    @Bean
-    @Profile("dev")
-    ApplicationRunner seedDevelopmentResponders(ResponderRepository responders) {
-        return args -> {
-            updateDevelopmentAmbulance(responders, "Cebu City Ambulance 1", "Ginatilan Ambulance 1",
-                "Ginatilan Rural Health Unit");
-            deactivateDevelopmentAmbulance(responders, "Cebu City Ambulance 2");
+    
+@Bean
+@Profile("dev")
+ApplicationRunner seedDevelopmentResponders(
+    ResponderRepository responders,
+    PasswordEncoder passwordEncoder,
+    @Value("${app.dev-responder.phone:+639991112222}") String demoPhone,
+    @Value("${app.dev-responder.password:}") String demoPassword
+) {
+    return args -> {
+        updateDevelopmentAmbulance(responders, "Cebu City Ambulance 1", "Ginatilan Ambulance 1",
+            "Ginatilan Rural Health Unit");
+        deactivateDevelopmentAmbulance(responders, "Cebu City Ambulance 2");
 
-            if (responders.count() == 0) {
-                responders.saveAll(Arrays.asList(
-                    sampleResponder("Medical", "Ginatilan Ambulance 1", "Ginatilan Rural Health Unit", "AVAILABLE"),
-                    sampleResponder("Fire", "Cebu City Fire Station", "Cebu City", "AVAILABLE"),
-                    sampleResponder("Police", "Cebu City Police Unit", "Cebu City", "AVAILABLE"),
-                    sampleResponder("Barangay tanod", "Central Cebu Tanod Unit", "Cebu City", "AVAILABLE")
-                ));
-            }
-            if (!responders.existsByUnitName("Ginatilan Ambulance 2")) {
-                responders.save(sampleResponder("Medical", "Ginatilan Ambulance 2",
-                    "Ginatilan Municipal Health Office", "BUSY"));
-            }
-        };
-    }
+        if (responders.count() == 0) {
+            responders.saveAll(Arrays.asList(
+                sampleResponder("Medical", "Ginatilan Ambulance 1", "Ginatilan Rural Health Unit", "AVAILABLE"),
+                sampleResponder("Fire", "Cebu City Fire Station", "Cebu City", "AVAILABLE"),
+                sampleResponder("Police", "Cebu City Police Unit", "Cebu City", "AVAILABLE"),
+                sampleResponder("Barangay tanod", "Central Cebu Tanod Unit", "Cebu City", "AVAILABLE")
+            ));
+        }
+
+        if (!responders.existsByUnitName("Ginatilan Ambulance 2")) {
+            responders.save(sampleResponder("Medical", "Ginatilan Ambulance 2",
+                "Ginatilan Municipal Health Office", "BUSY"));
+        }
+
+        if (demoPassword.isBlank()) {
+            throw new IllegalStateException(
+                "Set app.dev-responder.password before starting the development backend."
+            );
+        }
+
+        String normalizedPhone = PhoneNumbers.normalizeRequired(demoPhone);
+
+        Responder demoResponder = responders.findByPhone(normalizedPhone)
+            .orElseGet(() -> sampleResponder(
+                "Medical",
+                "Development Responder",
+                "Ginatilan Rural Health Unit",
+                "OFF_DUTY"
+            ));
+
+        demoResponder.phone = normalizedPhone;
+        demoResponder.passwordHash = passwordEncoder.encode(demoPassword);
+        demoResponder.phoneVerified = true;
+        demoResponder.approvalStatus = "APPROVED";
+        demoResponder.active = true;
+
+        if (demoResponder.unitType == null || demoResponder.unitType.isBlank()) {
+            demoResponder.unitType = "Medical";
+        }
+
+        if (demoResponder.unitName == null || demoResponder.unitName.isBlank()) {
+            demoResponder.unitName = "Development Responder";
+        }
+
+        if (demoResponder.fullName == null || demoResponder.fullName.isBlank()) {
+            demoResponder.fullName = "Development Responder";
+        }
+
+        responders.save(demoResponder);
+    };
+}
 
     private static void updateDevelopmentAmbulance(
         ResponderRepository responders,

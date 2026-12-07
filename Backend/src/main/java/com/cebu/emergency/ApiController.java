@@ -278,8 +278,18 @@ class ApiController {
         if ("CANCELLED".equals(incident.status)) throw conflict("Cancelled incidents cannot be resolved.");
         incident.status = "RESOLVED";
         incident.updatedAt = Instant.now();
-        responder.availability = "AVAILABLE";
-        return incidentView(incident);
+        boolean hasOtherActiveIncidents =
+    incidents.existsByAssignedResponder_IdAndStatusInAndIdNot(
+        responder.id,
+        List.of("ASSIGNED"),
+        incident.id
+    );
+
+if (!hasOtherActiveIncidents) {
+    responder.availability = "AVAILABLE";
+}
+
+return incidentView(incident);
     }
 
     @GetMapping("/admin/dashboard")
@@ -333,25 +343,59 @@ class ApiController {
         return incidentView(incident);
     }
 
-    @PatchMapping("/admin/incidents/{id}/status")
-    @Transactional
-    Map<String, Object> changeIncidentStatus(
-        HttpServletRequest request, @PathVariable Long id, @Valid @RequestBody StatusRequest body
-    ) {
-        AdminUser admin = requireAdmin(request);
-        Incident incident = incidents.findById(id).orElseThrow(() -> notFound("Incident not found."));
-        String status = body.status().toUpperCase();
-        if (!Set.of("OPEN", "ASSIGNED", "RESOLVED", "CANCELLED").contains(status)) {
-            throw badRequest("Unsupported incident status.");
-        }
-        incident.status = status;
-        incident.updatedAt = Instant.now();
-        if (("RESOLVED".equals(status) || "CANCELLED".equals(status)) && incident.assignedResponder != null) {
-            incident.assignedResponder.availability = "AVAILABLE";
-        }
-        recordAudit(admin, "UPDATE_INCIDENT_STATUS_" + status, "INCIDENT", incident.id);
-        return incidentView(incident);
+   @PatchMapping("/admin/incidents/{id}/status")
+@Transactional
+Map<String, Object> changeIncidentStatus(
+    HttpServletRequest request,
+    @PathVariable Long id,
+    @Valid @RequestBody StatusRequest body
+) {
+    AdminUser admin = requireAdmin(request);
+
+    Incident incident = incidents.findById(id)
+        .orElseThrow(() -> notFound("Incident not found."));
+
+    String status = body.status().toUpperCase();
+
+    if (!Set.of("OPEN", "ASSIGNED", "RESOLVED", "CANCELLED").contains(status)) {
+        throw badRequest("Unsupported incident status.");
     }
+
+    String previousStatus = incident.status;
+
+    incident.status = status;
+    incident.updatedAt = Instant.now();
+
+    if (incident.assignedResponder != null) {
+        Responder responder = incident.assignedResponder;
+
+        if ("RESOLVED".equals(status) || "CANCELLED".equals(status)) {
+
+            boolean hasOtherActiveIncidents =
+                incidents.existsByAssignedResponder_IdAndStatusInAndIdNot(
+                    responder.id,
+                    List.of("ASSIGNED"),
+                    incident.id
+                );
+
+            if (!hasOtherActiveIncidents) {
+                responder.availability = "AVAILABLE";
+            }
+
+        } else if ("ASSIGNED".equals(status)) {
+            responder.availability = "BUSY";
+        }
+    }
+
+    recordAudit(
+        admin,
+        "UPDATE_INCIDENT_STATUS_" + status,
+        "INCIDENT",
+        incident.id
+    );
+
+    return incidentView(incident);
+}
 
     @GetMapping("/admin/responders")
     List<Map<String, Object>> adminResponders(HttpServletRequest request) {

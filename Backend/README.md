@@ -6,10 +6,10 @@ Spring Boot 3.5 / Java 25 backend for the static HTML/CSS/JavaScript frontend in
 
 Requirements: Java 25+ and Maven 3.9+.
 
-From PowerShell:
+From PowerShell, run these commands from the repository root:
 
 ```powershell
-cd C:\Users\catherine.emia\Desktop\Backend
+cd backend
 $env:BOOTSTRAP_ADMIN_ENABLED = "true"
 $env:BOOTSTRAP_ADMIN_EMAIL = "admin@example.gov"
 $env:BOOTSTRAP_ADMIN_PASSWORD = "replace-with-a-unique-12-character-password"

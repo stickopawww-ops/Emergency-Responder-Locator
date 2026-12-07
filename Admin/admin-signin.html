@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,64 +8,102 @@
     <link rel="stylesheet" href="admin-signin.css">
 </head>
 <body>
-    <main class="login-screen">
-        <header class="header">
-            <svg class="shield-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M12 2.5L4.5 5.5V11C4.5 16 7.7 19.5 12 21.5C16.3 19.5 19.5 16 19.5 11V5.5L12 2.5Z"
-                    stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-            </svg>
-            <span class="brand-name">Cebu Emergency Help</span>
-            <span class="admin-badge">ADMIN</span>
-        </header>
 
-        <section class="login-content">
-            <h1>Admin sign in</h1>
-            <p class="description">
-                For dispatch staff only. Responders and citizens use the main app.
-            </p>
+    <div class="login-container">
 
-            <form id="loginForm">
-                <div class="form-group">
-                    <label for="email">Work email</label>
-                    <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        placeholder="example@gmail.com"
-                        autocomplete="username"
-                        required
-                    >
+        <div class="login-content">
+
+            <header class="header">
+                <div class="brand">
+                    <svg class="shield-icon" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2.5L20 5.5V11C20 16.5 16.5 20 12 22C7.5 20 4 16.5 4 11V5.5L12 2.5Z"
+                        stroke="currentColor" stroke-width="1.8"
+                        stroke-linejoin="round"/>
+                    </svg>
+
+                    <span>Cebu Emergency Help</span>
                 </div>
 
-                <div class="form-group password-group">
-                    <label for="password">Password</label>
-                    <div class="password-container">
+                <span class="admin-badge">ADMIN</span>
+            </header>
+
+            <section class="login-form">
+
+                <h1>Admin sign in</h1>
+
+                <p class="description">
+                    For dispatch staff only. Responders and citizens use the main app.
+                </p>
+
+                <form>
+
+                    <div class="form-group">
+                        <label for="email">Work email</label>
                         <input
-                            type="password"
-                            id="password"
-                            name="password"
-                            placeholder="Enter password"
-                            autocomplete="current-password"
+                            type="email"
+                            id="email"
+                            value="rosa@cebucity.gov.ph"
                             required
                         >
-                        <button type="button" class="show-button" id="togglePassword">
-                            Show
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Password</label>
+
+                        <div class="password-wrapper">
+                            <input
+                                type="password"
+                                id="password"
+                                value="password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="show-button"
+                                onclick="togglePassword()"
+                            >
+                                Show
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-buttons">
+                        <button type="submit" class="sign-in-button">
+                            Sign in
+                        </button>
+
+                        <button type="button" class="forgot-button">
+                            Forgot password
                         </button>
                     </div>
-                </div>
 
-                <button type="submit" class="signin-button">Sign in</button>
-                <button type="button" class="forgot-button" id="forgotPassword">
-                    Forgot password
-                </button>
-            </form>
-        </section>
+                </form>
 
-        <footer class="footer">
+            </section>
+
+        </div>
+
+        <footer>
             Every sign in and action is recorded in the activity log.
         </footer>
-    </main>
-    <script src="../api-client.js"></script>
-    <script src="admin-signin.js"></script>
+
+    </div>
+
+    <script>
+        function togglePassword() {
+            const password = document.getElementById("password");
+            const button = document.querySelector(".show-button");
+
+            if (password.type === "password") {
+                password.type = "text";
+                button.textContent = "Hide";
+            } else {
+                password.type = "password";
+                button.textContent = "Show";
+            }
+        }
+    </script>
+
 </body>
 </html>
