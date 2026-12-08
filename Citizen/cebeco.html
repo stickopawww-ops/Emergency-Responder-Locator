@@ -5,18 +5,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Power Outage</title>
+
   <link rel="stylesheet" href="cebeco.css">
   <link rel="stylesheet" href="citizen-shell.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+
+  <script src="../api-client.js" defer></script>
+  <script src="../offline-storage.js" defer></script>
   <script src="cebeco.js" defer></script>
 </head>
 <body>
 
   <div class="phone">
 
-    <!-- HEADER -->
     <header class="topbar">
-      <button class="back-btn" onclick="goBack()">
+      <button class="back-btn" onclick="goBack()" aria-label="Go back">
         <svg viewBox="0 0 24 24">
           <path d="M15 18L9 12L15 6"/>
         </svg>
@@ -25,21 +28,15 @@
       <div class="title">Power Outage</div>
     </header>
 
-    <!-- MAP LABEL -->
     <div class="section-label">
-      Nearest Power Outage
+      Power Outage Information
     </div>
 
-    <!-- MAP -->
     <div class="map-container">
-
-      <svg class="map-art" viewBox="0 0 360 145"
-           preserveAspectRatio="none">
-
+      <svg class="map-art" viewBox="0 0 360 145" preserveAspectRatio="none">
         <rect width="360" height="145" fill="#bce2e5"/>
 
-        <path d="M155 -10 L360 -10 L360 155
-                 L205 155 L190 85 L175 50 Z"
+        <path d="M155 -10 L360 -10 L360 155 L205 155 L190 85 L175 50 Z"
               fill="#eeece7"/>
 
         <path d="M170 -10 L205 45 L225 90 L245 155"
@@ -56,104 +53,123 @@
 
         <path d="M245 5 L285 145"
               stroke="#ffffff" stroke-width="2" fill="none"/>
-
       </svg>
 
-      <!-- OUTAGE LOCATION -->
       <div class="map-label location-one">
         <span class="map-dot"></span>
-        Power Outage
+        Map Illustration
       </div>
 
-      <!-- USER LOCATION -->
       <div class="user-marker">
         <i class="fa-solid fa-location-dot"></i>
       </div>
-
     </div>
 
-    <!-- STATION LABEL -->
+    <p class="map-note">
+      Illustrative map only. It does not show verified outage locations or live GPS.
+    </p>
+
     <div class="section-label station-label">
-      Preferred Power Station
+      CEBECO I Contact Information
     </div>
 
-    <!-- POWER OUTAGE LIST -->
-    <div class="outage-list">
-
-      <div class="outage-card">
-
-        <div class="icon-wrap">
-          <i class="fa-solid fa-bolt"></i>
-        </div>
-
-        <div class="card-text">
-
-          <h3>Cebeco 1</h3>
-
-          <span>Power Outage Responder</span>
-
-          <div class="status-row">
-
-            <span class="status available">
-              <i class="fa-solid fa-circle"></i>
-              Available
-            </span>
-
-            <small>1.2 km</small>
-
-          </div>
-
-        </div>
-
-        <button class="call-btn"
-                onclick="callResponder('Cable 1')">
-          Call
-        </button>
-
+    <div class="contact-card">
+      <div class="contact-icon">
+        <i class="fa-solid fa-bolt"></i>
       </div>
 
+      <div class="contact-details">
+        <h3>CEBECO I</h3>
+        <p>Customer service and power interruption inquiries</p>
+        <strong>(032) 471-9002</strong>
+        <small>Main Office · Bito-on, Dumanjug, Cebu</small>
+      </div>
+
+      <a class="call-btn contact-call"
+         href="tel:+63324719002">
+        Call
+      </a>
     </div>
 
-    <!-- BOTTOM NAVIGATION -->
+    <div class="official-link">
+      <i class="fa-solid fa-globe"></i>
+      <a href="https://www.cebeco-1.com/"
+         target="_blank"
+         rel="noopener noreferrer">
+        Visit official CEBECO I website
+      </a>
+    </div>
+
+    <div class="section-label station-label">
+      Report a Power Outage
+    </div>
+
+    <form id="outageForm" class="outage-form">
+      <label for="outageDescription">
+        Describe the power interruption
+      </label>
+
+      <textarea
+        id="outageDescription"
+        name="description"
+        rows="4"
+        maxlength="1000"
+        placeholder="Example: No electricity in our area since this morning."
+        required></textarea>
+
+      <button type="submit" id="submitOutageBtn" class="submit-btn">
+        <i class="fa-solid fa-paper-plane"></i>
+        Submit Outage Report
+      </button>
+
+      <p id="outageFeedback" class="feedback" role="status" hidden></p>
+    </form>
+
+    <div class="section-label station-label">
+      My Outage Reports
+    </div>
+
+    <div id="reportSyncStatus" class="sync-status" role="status">
+      Loading your reports...
+    </div>
+
+    <div id="outageReports" class="outage-reports">
+      <p class="empty-message">Loading reports...</p>
+    </div>
+
+    <p class="history-note">
+      These are reports submitted using this browser. Saved reports may be outdated
+      when the backend is unavailable. This is not an official CEBECO outage feed.
+    </p>
+
     <nav class="bottom-nav" aria-label="Main navigation">
 
       <a class="nav-item active"
          href="citizen.html"
          aria-current="page">
-
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="11" cy="11" r="6"></circle>
           <path d="M16 16L21 21"></path>
         </svg>
-
         <span>Find</span>
-
       </a>
 
-      <a class="nav-item"
-         href="responders.html">
-
+      <a class="nav-item" href="responders.html">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 3a9 9 0 1 0 9 9"></path>
           <path d="M12 7v5l3 2"></path>
         </svg>
-
         <span>Responder</span>
-
       </a>
 
-      <a class="nav-item"
-         href="log.html">
-
+      <a class="nav-item" href="log.html">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 3.5h9l3 3V19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2z"></path>
           <path d="M15 3.5v4h4"></path>
           <path d="M8 11h8"></path>
           <path d="M8 15h8"></path>
         </svg>
-
         <span>Log</span>
-
       </a>
 
     </nav>

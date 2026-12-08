@@ -124,14 +124,20 @@ class BackendConfiguration {
             if (demoPassword.length() < 8) {
                 throw new IllegalStateException("Development responder password must be at least 8 characters.");
             }
-            if (!responders.existsByPhone(normalizedPhone)) {
-                Responder demoResponder = sampleResponder(
-                    "Medical", "Development Responder", "Cebu City", "OFF_DUTY");
-                demoResponder.phone = normalizedPhone;
-                demoResponder.passwordHash = passwordEncoder.encode(demoPassword);
-                demoResponder.phoneVerified = true;
-                responders.save(demoResponder);
-            }
+            Responder demoResponder = responders.findByPhone(normalizedPhone)
+                .orElseGet(Responder::new);
+            demoResponder.fullName = "Development Responder";
+            demoResponder.phone = normalizedPhone;
+            demoResponder.passwordHash = passwordEncoder.encode(demoPassword);
+            demoResponder.unitType = "Medical";
+            demoResponder.unitName = "Development Responder";
+            demoResponder.baseStation = "Cebu City";
+            demoResponder.approvalStatus = "APPROVED";
+            demoResponder.rejectionReason = null;
+            demoResponder.availability = "OFF_DUTY";
+            demoResponder.phoneVerified = true;
+            demoResponder.active = true;
+            responders.save(demoResponder);
         };
     }
 

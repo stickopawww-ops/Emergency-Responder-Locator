@@ -1,5 +1,7 @@
+
 (function () {
   const baseUrl = "http://localhost:8080";
+
   const tokenKeys = {
     admin: "adminAuthToken",
     responder: "responderAuthToken"
@@ -15,12 +17,16 @@
     }
 
     const role = options.role || "responder";
-    const token = options.auth === false ? null : sessionStorage.getItem(tokenKeys[role]);
+    const token = options.auth === false
+      ? null
+      : sessionStorage.getItem(tokenKeys[role]);
+
     if (token) {
       headers.set("Authorization", `Bearer ${token}`);
     }
 
     let response;
+
     try {
       response = await fetch(`${baseUrl}${path}`, {
         method: options.method || "GET",
@@ -29,7 +35,9 @@
         signal: options.signal
       });
     } catch (error) {
-      throw new Error("Cannot connect to the server. Check that the backend is running.");
+      throw new Error(
+        "Cannot connect to the server. Check that the backend is running."
+      );
     }
 
     if (response.status === 204) {
@@ -38,6 +46,7 @@
 
     const contentType = response.headers.get("content-type") || "";
     let payload;
+
     try {
       payload = contentType.includes("application/json")
         ? await response.json()
@@ -47,26 +56,33 @@
     }
 
     if (!response.ok) {
-      const error = new Error(payload && payload.message
-        ? payload.message
-        : "The request could not be completed.");
+      const error = new Error(
+        payload && payload.message
+          ? payload.message
+          : "The request could not be completed."
+      );
+
       error.status = response.status;
       throw error;
     }
+
     return payload;
   }
 
   function getClientId() {
     let clientId = localStorage.getItem("emergencyClientId");
+
     if (!clientId) {
       clientId = crypto.randomUUID();
       localStorage.setItem("emergencyClientId", clientId);
     }
+
     return clientId;
   }
 
   window.EmergencyApi = {
     request,
+
     createIncident(category, description) {
       return request("/api/incidents", {
         method: "POST",
@@ -79,19 +95,30 @@
         }
       });
     },
+
     async reportCall(button, category, description, feedback) {
       button.disabled = true;
+
       try {
-        const incident = await this.createIncident(category, description);
-        feedback.textContent = `Incident #${incident.id} recorded. This does not place a phone call or notify dispatch. Call 911 directly for immediate emergencies.`;
+        const incident = await this.createIncident(
+          category,
+          description
+        );
+
+        feedback.textContent =
+          `Incident #${incident.id} recorded. This does not place a phone call or notify dispatch. Call 911 directly for immediate emergencies.`;
+
       } catch (error) {
         feedback.textContent = error.message;
+
       } finally {
         feedback.hidden = false;
         button.disabled = false;
       }
     },
+
     getClientId,
+
     tokenKey(role) {
       return tokenKeys[role];
     }

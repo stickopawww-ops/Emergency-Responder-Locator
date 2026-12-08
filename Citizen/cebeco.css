@@ -312,3 +312,231 @@ body {
     max-width: 100%;
   }
 }
+
+
+/* MAP NOTE */
+
+.map-note {
+  margin-top: 6px;
+  font-size: 9px;
+  line-height: 1.4;
+  color: #858397;
+}
+
+/* CEBECO CONTACT */
+
+.contact-card {
+  width: 100%;
+  min-height: 105px;
+  background: #ffffff;
+  border: 1px solid #e8e3f0;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.contact-icon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8984dc;
+  font-size: 21px;
+}
+
+.contact-details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.contact-details h3 {
+  font-size: 14px;
+  color: #171735;
+}
+
+.contact-details p {
+  font-size: 9px;
+  color: #77758c;
+  line-height: 1.4;
+}
+
+.contact-details strong {
+  font-size: 12px;
+  color: #171735;
+}
+
+.contact-details small {
+  font-size: 9px;
+  color: #858397;
+}
+
+.contact-call {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.official-link {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  color: #77758c;
+}
+
+.official-link a {
+  color: #514caa;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* OUTAGE REPORT FORM */
+
+.outage-form {
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #e8e3f0;
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.outage-form label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #171735;
+}
+
+.outage-form textarea {
+  width: 100%;
+  min-height: 90px;
+  resize: vertical;
+  border: 1px solid #d8d3e8;
+  border-radius: 9px;
+  padding: 10px;
+  background: #faf9fc;
+  color: #171735;
+  font-size: 11px;
+  line-height: 1.5;
+  outline: none;
+}
+
+.outage-form textarea:focus {
+  border-color: #8984dc;
+}
+
+.outage-form textarea::placeholder {
+  color: #aaa6b9;
+}
+
+.submit-btn {
+  width: 100%;
+  min-height: 42px;
+  border: none;
+  border-radius: 20px;
+  background: #17144f;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.feedback {
+  font-size: 10px;
+  line-height: 1.5;
+  color: #514caa;
+  overflow-wrap: anywhere;
+}
+
+/* REPORT HISTORY */
+
+.sync-status {
+  margin-bottom: 8px;
+  font-size: 9px;
+  color: #858397;
+}
+
+.outage-reports {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.report-card {
+  background: #ffffff;
+  border: 1px solid #e8e3f0;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.report-card h3 {
+  font-size: 12px;
+  color: #171735;
+  margin-bottom: 6px;
+}
+
+.report-description {
+  font-size: 10px;
+  line-height: 1.5;
+  color: #77758c;
+  overflow-wrap: anywhere;
+}
+
+.report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+  font-size: 9px;
+  color: #858397;
+}
+
+.report-status {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: #eeeaff;
+  color: #514caa;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.empty-message,
+.history-note {
+  font-size: 10px;
+  line-height: 1.5;
+  color: #858397;
+}
+
+.history-note {
+  margin: 9px 0 12px;
+}
+
+/* MOBILE SPACING */
+
+@media (max-width: 420px) {
+  .contact-card {
+    gap: 7px;
+    padding: 10px;
+  }
+
+  .contact-call {
+    min-width: 55px;
+  }
+}

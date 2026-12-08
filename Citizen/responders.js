@@ -1,7 +1,9 @@
+
 const filterButtons = document.querySelectorAll(".filter-button");
 const responderList = document.querySelector(".responder-list");
 const feedback = document.querySelector(".feedback");
 const svgNamespace = "http://www.w3.org/2000/svg";
+
 const iconShapes = {
   ambulance: [
     ["path", { d: "M3 19V9a2 2 0 0 1 2-2h14v12" }],
@@ -27,120 +29,236 @@ const iconShapes = {
 };
 
 function createResponderIcon(unitType) {
-  const type = unitType.toLowerCase();
-  const kind = type.includes("ambulance")
+  const type = (unitType || "").toLowerCase();
+
+  const kind = type.includes("ambulance") || type.includes("medical")
     ? "ambulance"
     : type.includes("fire")
       ? "fire"
       : type.includes("police")
         ? "police"
         : "shield";
+
   const svg = document.createElementNS(svgNamespace, "svg");
   svg.setAttribute("viewBox", "0 0 32 32");
   svg.setAttribute("aria-hidden", "true");
+
   iconShapes[kind].forEach(([tagName, attributes]) => {
     const shape = document.createElementNS(svgNamespace, tagName);
-    Object.entries(attributes).forEach(([name, value]) => shape.setAttribute(name, value));
+
+    Object.entries(attributes).forEach(([name, value]) => {
+      shape.setAttribute(name, value);
+    });
+
     svg.append(shape);
   });
+
   return svg;
 }
 
-function renderResponders(responders) {
+function renderResponders(responders, dataStatus, savedAt = null) {
   responderList.replaceChildren();
+
+  const information = document.createElement("p");
+  information.className = "offline-data-status";
+  information.textContent = dataStatus;
+
+  if (savedAt) {
+    information.textContent +=
+      " — Last updated: " + new Date(savedAt).toLocaleString();
+  }
+
+  responderList.append(information);
+
+  if (responders.length === 0) {
+    const emptyMessage = document.createElement("p");
+    emptyMessage.textContent = "No responders are currently listed.";
+    responderList.append(emptyMessage);
+    return;
+  }
+
   responders.forEach((responder) => {
     const card = document.createElement("article");
-    const status = responder.availability.toLowerCase();
+
+    const status = String(responder.availability || "UNKNOWN").toLowerCase();
+
     card.className = "station-card responder-card";
     card.dataset.status = status;
 
     const icon = document.createElement("div");
     icon.className = "fire-icon responder-directory-icon";
     icon.setAttribute("aria-hidden", "true");
-    const unitType = `${responder.unitType || ""} ${responder.unitName || ""}`.toLowerCase();
+
+    const unitType =
+      `${responder.unitType || ""} ${responder.unitName || ""}`;
+
     icon.append(createResponderIcon(unitType));
 
     const info = document.createElement("div");
     info.className = "station-info";
+
     const name = document.createElement("h2");
-    name.textContent = responder.unitName || responder.fullName;
+    name.textContent =
+      responder.unitName || responder.fullName || "Emergency Responder";
+
     const location = document.createElement("p");
     location.className = "station-location";
-    location.textContent = responder.baseStation || responder.unitType;
+    location.textContent =
+      responder.baseStation || responder.unitType || "Location not provided";
+
     const row = document.createElement("div");
     row.className = "status-row";
+
     const availability = document.createElement("span");
     availability.className = `availability ${status}`;
+
     const statusDot = document.createElement("span");
     statusDot.className = "status-dot";
     statusDot.setAttribute("aria-hidden", "true");
+
     availability.append(statusDot);
+
     const statusLabel = status
       .split("_")
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
       .join(" ");
+
     availability.append(document.createTextNode(statusLabel));
+
     const distance = document.createElement("span");
     distance.className = "distance";
-    distance.textContent = responder.distanceKm == null ? "" : `${responder.distanceKm.toFixed(1)}km`;
+
+    distance.textContent =
+      typeof responder.distanceKm === "number" &&
+      Number.isFinite(responder.distanceKm)
+        ? `${responder.distanceKm.toFixed(1)}km`
+        : "";
+
     row.append(availability, distance);
     info.append(name, location, row);
 
     const button = document.createElement("button");
     button.className = "call-btn";
     button.type = "button";
-    button.dataset.id = responder.id;
-    button.dataset.responder = responder.unitName || responder.fullName;
+    button.dataset.id = responder.id || "";
+    button.dataset.responder = name.textContent;
     button.textContent = "Call";
+
     card.append(icon, info, button);
     responderList.append(card);
   });
+
+  applyFilter(
+    document.querySelector(".filter-button.selected")?.dataset.filter || "all"
+  );
 }
 
 async function loadResponders() {
+  if (!responderList) return;
+
   try {
-    const responders = await EmergencyApi.request("/api/responders", { auth: false });
-    renderResponders(responders);
-    applyFilter(document.querySelector(".filter-button.selected")?.dataset.filter || "all");
+    const responders = await window.EmergencyApi.request(
+      "/api/responders",
+      { auth: false }
+    );
+
+    if (!Array.isArray(responders)) {
+      throw new Error("Invalid responder data received.");
+    }
+
+    try {
+      await window.OfflineStorage.saveResponders(
+        "AllResponders",
+        responders
+      );
+    } catch (storageError) {
+      console.error("Unable to save responder data:", storageError);
+    }
+
+    renderResponders(responders, "LIVE DATA");
+
   } catch (error) {
-    feedback.textContent = error.message;
-    feedback.hidden = false;
+    console.error("Unable to load live responders:", error);
+
+    try {
+      const savedData = await window.OfflineStorage.getResponders(
+        "AllResponders"
+      );
+
+      if (savedData && Array.isArray(savedData.responders)) {
+        renderResponders(
+          savedData.responders,
+          "SAVED OFFLINE DATA",
+          savedData.savedAt
+        );
+      } else {
+        responderList.textContent =
+          "No saved responder information is available. " +
+          "Reconnect to the backend to load responders.";
+      }
+
+    } catch (storageError) {
+      console.error("Unable to retrieve saved responder data:", storageError);
+
+      responderList.textContent =
+        "Unable to load responders or saved offline information.";
+    }
   }
 }
 
 function applyFilter(filter) {
+  if (!responderList) return;
+
   responderList.querySelectorAll(".responder-card").forEach((card) => {
-    card.hidden = filter !== "all" && card.dataset.status !== filter;
+    card.hidden =
+      filter !== "all" && card.dataset.status !== filter;
   });
 }
 
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
     const filter = button.dataset.filter;
+
     filterButtons.forEach((filterButton) => {
       const selected = filterButton === button;
+
       filterButton.classList.toggle("selected", selected);
       filterButton.setAttribute("aria-pressed", String(selected));
     });
+
     applyFilter(filter);
   });
 });
 
-responderList.addEventListener("click", async (event) => {
-  const button = event.target.closest(".call-btn");
-  if (!button) return;
-  button.disabled = true;
-  try {
-    const incident = await EmergencyApi.createIncident(
-      "Responder request",
-      `Citizen requested ${button.dataset.responder}.`
-    );
-    feedback.textContent = `Request recorded as incident #${incident.id}. This app does not place phone calls or notify dispatch.`;
-  } catch (error) {
-    feedback.textContent = error.message;
-  } finally {
-    feedback.hidden = false;
-    button.disabled = false;
-  }
-});
+if (responderList) {
+  responderList.addEventListener("click", async (event) => {
+    const button = event.target.closest(".call-btn");
+
+    if (!button) return;
+
+    button.disabled = true;
+
+    try {
+      const incident = await window.EmergencyApi.createIncident(
+        "Responder request",
+        `Citizen requested ${button.dataset.responder}.`
+      );
+
+      feedback.textContent =
+        `Request recorded as incident #${incident.id}. ` +
+        "This app does not place phone calls or notify dispatch.";
+
+    } catch (error) {
+      feedback.textContent = error.message;
+
+    } finally {
+      if (feedback) {
+        feedback.hidden = false;
+      }
+
+      button.disabled = false;
+    }
+  });
+}
+
 loadResponders();
