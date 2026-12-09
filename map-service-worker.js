@@ -1,6 +1,6 @@
 importScripts("/map-layer-config.js");
 
-const CACHE_NAME = "ginatilan-offline-map-v14";
+const CACHE_NAME = "ginatilan-offline-map-v17";
 const SATELLITE_CACHE_NAME = "ginatilan-satellite-tiles-v1";
 const TILE_METADATA_DB_NAME = "ginatilan-satellite-cache";
 const TILE_METADATA_DB_VERSION = 1;
@@ -54,6 +54,9 @@ const CORE_ASSETS = [
   "/Citizen/tanod.html",
   "/Citizen/tanod.css",
   "/Citizen/tanod.js",
+  "/Citizen/cebeco.html",
+  "/Citizen/cebeco.css",
+  "/Citizen/cebeco.js",
   "/Citizen/citizen-shell.css",
   "/Citizen/nearest-map.js",
   "/Citizen/nearest-map.css",

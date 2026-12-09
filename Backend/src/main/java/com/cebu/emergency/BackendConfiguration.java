@@ -20,6 +20,9 @@ import org.springframework.boot.ApplicationRunner;
 @Configuration
 @SuppressWarnings("null")
 class BackendConfiguration {
+    private static final double GINATILAN_RHU_LATITUDE = 9.5701768;
+    private static final double GINATILAN_RHU_LONGITUDE = 123.3115652;
+
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -111,8 +114,11 @@ class BackendConfiguration {
             deactivateDevelopmentAmbulance(responders, "Cebu City Ambulance 2");
 
             if (responders.count() == 0) {
+                Responder ambulance = sampleResponder(
+                    "Medical", "Ginatilan Ambulance 1", "Ginatilan Rural Health Unit", "AVAILABLE");
+                setDevelopmentRhuLocation(ambulance);
                 responders.saveAll(Arrays.asList(
-                    sampleResponder("Medical", "Ginatilan Ambulance 1", "Ginatilan Rural Health Unit", "AVAILABLE"),
+                    ambulance,
                     sampleResponder("Fire", "Cebu City Fire Station", "Cebu City", "AVAILABLE"),
                     sampleResponder("Police", "Cebu City Police Unit", "Cebu City", "AVAILABLE"),
                     sampleResponder("Barangay tanod", "Central Cebu Tanod Unit", "Cebu City", "AVAILABLE")
@@ -151,8 +157,17 @@ class BackendConfiguration {
                 responder.unitName = unitName;
                 responder.fullName = unitName;
                 responder.baseStation = baseStation;
+                setDevelopmentRhuLocation(responder);
                 responders.save(responder);
             });
+    }
+
+    static void setDevelopmentRhuLocation(Responder responder) {
+        if ("Ginatilan Rural Health Unit".equals(responder.baseStation) &&
+            responder.latitude == null && responder.longitude == null) {
+            responder.latitude = GINATILAN_RHU_LATITUDE;
+            responder.longitude = GINATILAN_RHU_LONGITUDE;
+        }
     }
 
     private static void deactivateDevelopmentAmbulance(ResponderRepository responders, String unitName) {

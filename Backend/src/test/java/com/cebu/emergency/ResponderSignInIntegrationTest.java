@@ -40,6 +40,13 @@ class ResponderSignInIntegrationTest {
     private WorkerGpsRecordRepository workerGpsRecords;
 
     @Test
+    void healthCheckIsAvailableWithoutAuthentication() throws Exception {
+        mockMvc.perform(get("/api/health"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
     void seededResponderCanSignInAndUseTheReturnedToken() throws Exception {
         String response = mockMvc.perform(post("/api/auth/responders/login")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -234,5 +241,54 @@ class ResponderSignInIntegrationTest {
         mockMvc.perform(get("/api/tracking/workers/" + workerId + "/history")
                 .header("Authorization", "Bearer " + token))
             .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @Transactional
+    void gpsBatchEndpointAcknowledgesRetriesWithoutCreatingAnotherRow() throws Exception {
+        String loginResponse = mockMvc.perform(post("/api/auth/responders/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"phone":"9991112222","password":"ResponderDemo2026!"}
+                    """))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        var login = objectMapper.readTree(loginResponse);
+        String token = login.path("token").asText();
+        long responderId = login.path("responder").path("id").asLong();
+        String id = java.util.UUID.randomUUID().toString();
+        String batch = objectMapper.writeValueAsString(Map.of(
+            "records", List.of(Map.of(
+                "id", id,
+                "deviceId", "integration-test-device",
+                "responderId", responderId,
+                "lat", 9.5699,
+                "lng", 123.3124,
+                "accuracy", 8.5,
+                "speed", 2.4,
+                "heading", 180.0,
+                "timestamp", Instant.now().minusSeconds(10).toString()
+            ))
+        ));
+
+        mockMvc.perform(post("/api/gps/batch")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(batch))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.acceptedIds[0]").value(id))
+            .andExpect(jsonPath("$.duplicateIds").isEmpty());
+
+        mockMvc.perform(post("/api/gps/batch")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(batch))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.acceptedIds").isEmpty())
+            .andExpect(jsonPath("$.duplicateIds[0]").value(id));
+
+        assertEquals(1, workerGpsRecords.findAllByClientIdIn(List.of(id)).size());
     }
 }

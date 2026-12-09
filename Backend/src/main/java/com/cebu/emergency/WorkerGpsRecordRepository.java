@@ -18,6 +18,8 @@ public interface WorkerGpsRecordRepository extends JpaRepository<WorkerGpsRecord
 
     List<WorkerGpsRecord> findAllByClientIdIn(Collection<String> clientIds);
 
+    boolean existsByClientId(String clientId);
+
     @Query("""
         select record from WorkerGpsRecord record
         where record.workerId = :workerId

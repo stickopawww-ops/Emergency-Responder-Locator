@@ -252,9 +252,9 @@
       watchId = undefined;
       updateControls();
     } else if (error.code === error.POSITION_UNAVAILABLE) {
-      setStatus("GPS signal is unavailable or GPS is off. Your saved records remain safe offline.", "warning");
+      setStatus("Device location is unavailable. Check the device's location settings; saved records remain safe offline.", "warning");
     } else if (error.code === error.TIMEOUT) {
-      setStatus("GPS timed out while waiting for a fix. Move outdoors and keep tracking active.", "warning");
+      setStatus("No location fix yet. Check device location settings; desktop PCs may need Wi-Fi location support or a GPS receiver. Keep tracking active to retry.", "warning");
     } else {
       setStatus("Unable to read GPS location. Your saved records remain safe.", "error");
     }

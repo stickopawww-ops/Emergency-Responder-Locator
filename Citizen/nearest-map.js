@@ -334,11 +334,11 @@
     if (error.code === error.POSITION_UNAVAILABLE) {
       setLocationStatus(hasLastKnownPosition
         ? "GPS signal unavailable. Showing your last known location."
-        : "GPS signal unavailable. Move to an area with a clearer view of the sky.");
+        : "Device location is unavailable. Check Windows Location Services or your device's location settings.");
     } else if (error.code === error.TIMEOUT) {
       setLocationStatus(hasLastKnownPosition
         ? "GPS update timed out. Showing your last known location."
-        : "Waiting for GPS signal. Try moving outdoors.");
+        : "No location fix yet. Check device location settings; desktop PCs may need Wi-Fi location support or a GPS receiver.");
     } else {
       console.error("Unable to read the device location:", error);
       setLocationStatus("Unable to determine your location.");
@@ -525,6 +525,11 @@
       throw new Error("The responder map or list container is missing.");
     }
 
+    const statusStack = document.createElement("div");
+    statusStack.className = "map-status-stack";
+    mapElement.append(statusStack);
+    if (feedbackElement) statusStack.append(feedbackElement);
+
     if (!window.GINATILAN_MAP_CONFIG) {
       throw new Error("The shared map layer configuration is missing.");
     }
@@ -613,13 +618,13 @@
     connectionStatusElement.className = "map-connectivity-status";
     connectionStatusElement.setAttribute("role", "status");
     connectionStatusElement.setAttribute("aria-live", "polite");
-    mapElement.append(connectionStatusElement);
+    statusStack.append(connectionStatusElement);
     gpsStatusElement = document.createElement("p");
     gpsStatusElement.className = "map-gps-status";
     gpsStatusElement.textContent = "GPS UNAVAILABLE";
     gpsStatusElement.setAttribute("role", "status");
     gpsStatusElement.setAttribute("aria-live", "polite");
-    mapElement.append(gpsStatusElement);
+    statusStack.append(gpsStatusElement);
     const offlineMapControl = L.control({ position: "topleft" });
     offlineMapControl.onAdd = () => {
       const container = L.DomUtil.create("div", "leaflet-bar map-offline-control");
@@ -662,7 +667,7 @@
     locationStatusElement.className = "map-location-status";
     locationStatusElement.setAttribute("aria-live", "polite");
     locationStatusElement.hidden = true;
-    mapElement.append(locationStatusElement);
+    statusStack.append(locationStatusElement);
     listElement.addEventListener("click", (event) => {
       const card = event.target.closest("[data-responder-id]");
       if (card && listElement.contains(card)) {

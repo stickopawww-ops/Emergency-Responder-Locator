@@ -2,6 +2,15 @@
 
 Base URL: `http://localhost:8080`. JSON is used unless noted. Authenticated requests send `Authorization: Bearer <token>`. Protected resources require the matching admin or responder role. Timestamps are ISO-8601 UTC.
 
+## GPS tracking and batch reports
+
+- `GET /api/health` — unauthenticated lightweight health check returning `{ "status": "UP" }`; used by clients to verify connectivity.
+- `POST /api/gps/batch` — approved responders upload 1–100 GPS records. Each record is `{ "id": "<UUID v4>", "deviceId": "...", "responderId": 123, "lat": 9.57, "lng": 123.31, "accuracy": 8.5, "speed": 2.4, "heading": 180, "timestamp": "2026-12-03T05:00:00Z" }`; speed and heading may be null. `responderId` must match the authenticated responder. Returns `{ "acceptedIds": [...], "duplicateIds": [...] }`; retries with the same ID do not create a second row.
+- `POST /api/reports/batch` — authenticated active admins or approved responders upload 1–100 reports. Each record is `{ "id": "<UUID v4>", "type": "FIRE", "description": "...", "lat": 9.57, "lng": 123.31, "accuracy": 8.5, "timestamp": "2026-12-03T05:00:00Z" }`. Returns accepted and duplicate IDs with the same idempotency behavior.
+- `GET /api/responders/latest` — admins receive the latest location for each active approved responder; an approved responder receives only their own latest location. Returns an empty list when no positions are available.
+
+Batch requests are limited to 60 requests per minute per authenticated account on each backend instance. Production deployments with multiple instances should also enforce a shared limit at the API gateway.
+
 ## Authentication
 
 ### Admin

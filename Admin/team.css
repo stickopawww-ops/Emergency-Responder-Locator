@@ -193,6 +193,95 @@ body {
     justify-content: center;
 }
 
+#locationDialog {
+    width: min(94vw, 820px);
+    max-width: none;
+    max-height: 94vh;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    box-shadow: 0 16px 48px #0005;
+}
+
+#locationDialog::backdrop {
+    background: #10131bcc;
+}
+
+.location-picker {
+    padding: 18px;
+}
+
+.location-picker h2 {
+    margin-bottom: 6px;
+    font-size: 20px;
+}
+
+.location-picker > p {
+    margin-bottom: 10px;
+    color: #555;
+    font-size: 13px;
+}
+
+#locationPickerMap {
+    width: 100%;
+    height: 68vh;
+    max-height: 85vh;
+    min-height: 260px;
+    background: #e8edf0;
+}
+
+#locationPickerMap .leaflet-container {
+    width: 100%;
+    height: 100%;
+}
+
+.location-picker-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.location-picker-actions span {
+    flex: 1;
+}
+
+.location-picker-actions button {
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid #d8d3e8;
+    border-radius: 7px;
+    background: #fff;
+    color: #14124f;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.location-picker-actions #locationSaveButton {
+    border-color: #111;
+    background: #111;
+    color: #fff;
+}
+
+.location-picker-actions button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+    .location-picker {
+        padding: 12px;
+    }
+
+    .location-picker-actions {
+        flex-wrap: wrap;
+    }
+
+    .location-picker-actions span {
+        display: none;
+    }
+}
+
 * {
     margin: 0;
     padding: 0;

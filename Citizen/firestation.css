@@ -84,7 +84,6 @@ body {
 /* MAP */
 
 .map-container {
-  height: 145px;
   width: 100%;
   position: relative;
   overflow: hidden;

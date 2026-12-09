@@ -1,3 +1,7 @@
+.map-container {
+  height: min(max(360px, 60vh), 85vh);
+}
+
 .map-container .leaflet-container {
   width: 100%;
   height: 100%;
@@ -11,16 +15,27 @@
 }
 
 .map-container .leaflet-control-zoom a {
-  width: 22px;
-  height: 22px;
-  line-height: 22px;
+  width: 32px;
+  height: 32px;
+  line-height: 32px;
+}
+
+.map-container .leaflet-top.leaflet-right {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.map-container .leaflet-top.leaflet-right .leaflet-control {
+  float: none;
+  margin: 8px 8px 0 0;
 }
 
 .map-size-control {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 3px;
+  gap: 3px;
+  padding: 2px;
   border: 0;
   border-radius: 9px;
   background: #ffffffed;
@@ -29,8 +44,8 @@
 
 .map-size-button {
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
   place-items: center;
   padding: 0;
   border: 0;
@@ -113,8 +128,24 @@
 }
 
 @media (max-width: 600px) {
+  .map-container .leaflet-top.leaflet-right {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
   .map-size-control {
     gap: 6px;
+  }
+
+  .map-container .leaflet-control-zoom a {
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+  }
+
+  .map-size-button {
+    width: 38px;
+    height: 38px;
   }
 
   .map-container.map-is-minimized {
@@ -140,6 +171,27 @@
   .map-container.map-is-maximized,
   .map-container.map-is-minimized {
     transition: none;
+  }
+}
+
+@media (min-width: 640px) {
+  body {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .phone,
+  .mobile-frame {
+    width: min(1100px, calc(100vw - 48px));
+    max-width: 1100px;
+    height: min(1000px, calc(100vh - 48px));
+    min-height: 0;
+  }
+}
+
+@media (max-height: 520px) {
+  .map-container {
+    height: min(max(240px, 60vh), 85vh);
   }
 }
 
@@ -176,7 +228,7 @@
 
 .map-center-control button {
   display: block;
-  min-height: 28px;
+  min-height: 34px;
   padding: 0 7px;
   border: 0;
   border-bottom: 1px solid #e6e3f0;
@@ -184,6 +236,7 @@
   color: #14124f;
   font-size: 9px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -212,19 +265,56 @@
   pointer-events: none;
 }
 
-.map-location-status {
+.map-status-stack {
   position: absolute;
   z-index: 1000;
-  top: 4px;
-  left: 30px;
-  max-width: calc(100% - 130px);
-  padding: 3px 6px;
+  top: 148px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.map-status-stack > p {
+  position: static;
+  width: fit-content;
+  max-width: min(100%, 520px);
+  margin: 0;
+  padding: 5px 8px;
   border: 1px solid #e2ddf0;
   border-radius: 5px;
   background: #ffffffed;
   color: #292944;
-  font-size: 8px;
-  line-height: 1.25;
+  font-size: 9px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.map-status-stack > [hidden] {
+  display: none !important;
+}
+
+.map-status-stack .map-connectivity-status[data-online="false"],
+.map-status-stack .map-gps-status {
+  background: #7f1d1d;
+  color: #ffffff;
+}
+
+.map-status-stack .map-connectivity-status[data-online="true"],
+.map-status-stack .map-gps-status[data-active="true"] {
+  background: #166534;
+  color: #ffffff;
+}
+
+.map-status-stack .map-location-status {
+  max-width: min(100%, 520px);
+}
+
+.map-status-stack .map-location-feedback {
+  max-width: min(100%, 520px);
 }
 
 .map-brgy-label {
@@ -246,21 +336,6 @@
 
 .map-brgy-label::before {
   display: none;
-}
-
-.map-location-feedback {
-  position: absolute;
-  z-index: 1000;
-  right: 4px;
-  bottom: 4px;
-  max-width: 70%;
-  padding: 3px 6px;
-  border: 1px solid #e2ddf0;
-  border-radius: 5px;
-  background: #ffffffed;
-  color: #292944;
-  font-size: 8px;
-  line-height: 1.25;
 }
 
 .map-layer-notice {
@@ -316,12 +391,12 @@
 }
 
 .map-offline-control button {
-  min-height: 28px;
+  min-height: 32px;
   padding: 0 7px;
   border: 0;
   background: #ffffff;
   color: #14124f;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -345,4 +420,11 @@
   color: #292944;
   font-size: 11px;
   line-height: 1.4;
+}
+
+@media (max-width: 600px) {
+  .map-container .map-status-stack {
+    top: 136px;
+    right: 100px;
+  }
 }

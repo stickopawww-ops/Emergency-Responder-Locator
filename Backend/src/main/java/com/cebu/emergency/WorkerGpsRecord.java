@@ -25,6 +25,9 @@ public class WorkerGpsRecord {
     @Column(name = "client_id", unique = true, length = 36)
     String clientId;
 
+    @Column(name = "device_id", length = 128)
+    String deviceId;
+
     @Column
     Double speed;
 

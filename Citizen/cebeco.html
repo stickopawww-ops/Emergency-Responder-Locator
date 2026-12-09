@@ -7,8 +7,9 @@
   <title>Power Outage</title>
   <link rel="stylesheet" href="cebeco.css">
   <link rel="stylesheet" href="citizen-shell.css">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="nearest-map.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
-  <script src="cebeco.js" defer></script>
 </head>
 <body>
 
@@ -31,45 +32,8 @@
     </div>
 
     <!-- MAP -->
-    <div class="map-container">
-
-      <svg class="map-art" viewBox="0 0 360 145"
-           preserveAspectRatio="none">
-
-        <rect width="360" height="145" fill="#bce2e5"/>
-
-        <path d="M155 -10 L360 -10 L360 155
-                 L205 155 L190 85 L175 50 Z"
-              fill="#eeece7"/>
-
-        <path d="M170 -10 L205 45 L225 90 L245 155"
-              stroke="#ffffff" stroke-width="7" fill="none"/>
-
-        <path d="M195 48 L360 12"
-              stroke="#ffffff" stroke-width="3" fill="none"/>
-
-        <path d="M215 87 L360 55"
-              stroke="#ffffff" stroke-width="3" fill="none"/>
-
-        <path d="M250 115 L360 85"
-              stroke="#ffffff" stroke-width="3" fill="none"/>
-
-        <path d="M245 5 L285 145"
-              stroke="#ffffff" stroke-width="2" fill="none"/>
-
-      </svg>
-
-      <!-- OUTAGE LOCATION -->
-      <div class="map-label location-one">
-        <span class="map-dot"></span>
-        Power Outage
-      </div>
-
-      <!-- USER LOCATION -->
-      <div class="user-marker">
-        <i class="fa-solid fa-location-dot"></i>
-      </div>
-
+    <div class="map-container power-outage-map" id="responderMap" role="application" aria-label="Map of Ginatilan, Cebu">
+      <p class="map-location-feedback" id="mapLocationFeedback" aria-live="polite" hidden></p>
     </div>
 
     <!-- STATION LABEL -->
@@ -78,7 +42,7 @@
     </div>
 
     <!-- POWER OUTAGE LIST -->
-    <div class="outage-list">
+    <div class="outage-list" id="outageList">
 
       <div class="outage-card">
 
@@ -160,5 +124,10 @@
 
   </div>
 
+  <script src="../api-client.js"></script>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="../map-layer-config.js"></script>
+  <script src="nearest-map.js"></script>
+  <script src="cebeco.js"></script>
 </body>
 </html>

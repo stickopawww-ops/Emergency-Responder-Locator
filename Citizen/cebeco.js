@@ -21,3 +21,6 @@ function callResponder(name) {
   }
 
 }
+
+window.NearestMap.initialize({ listId: "outageList" })
+  .catch((error) => console.error("Unable to initialize the power outage map:", error));

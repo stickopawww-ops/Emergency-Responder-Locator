@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Team - Cebu City Dispatch</title>
+<link rel="stylesheet" href="../Citizen/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="team.css">
 </head>
 <body>
@@ -34,6 +35,22 @@
     <a href="#" class="active">Team</a>
   </div>
 </div>
+<dialog id="locationDialog" aria-labelledby="locationPickerTitle">
+  <div class="location-picker">
+    <h2 id="locationPickerTitle">Set responder base location</h2>
+    <p>Click the real base station on the map to place its marker.</p>
+    <div id="locationPickerMap" role="application" aria-label="Select responder base location"></div>
+    <p id="locationPickerCoordinates" role="status" aria-live="polite">Click the map to select a location.</p>
+    <div class="location-picker-actions">
+      <button id="locationClearButton" type="button">Remove location</button>
+      <span></span>
+      <button id="locationCancelButton" type="button">Cancel</button>
+      <button id="locationSaveButton" type="button" disabled>Save location</button>
+    </div>
+  </div>
+</dialog>
+<script src="../Citizen/vendor/leaflet/leaflet.js"></script>
+<script src="../map-layer-config.js"></script>
 <script src="../api-client.js"></script>
 <script src="team.js"></script>
 </body>

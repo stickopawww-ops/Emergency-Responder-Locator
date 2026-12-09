@@ -1,5 +1,17 @@
 
 let currentFilter = "All";
+let locationPickerMap;
+let locationPickerMarker;
+let locationResponder;
+let selectedLocation;
+let locationWasCleared = false;
+let locationChanged = false;
+
+const locationDialog = document.getElementById("locationDialog");
+const locationMapElement = document.getElementById("locationPickerMap");
+const locationCoordinatesElement = document.getElementById("locationPickerCoordinates");
+const locationSaveButton = document.getElementById("locationSaveButton");
+const locationClearButton = document.getElementById("locationClearButton");
 
 if (!sessionStorage.getItem("adminAuthToken")) {
   window.location.replace("admin-signin.html");
@@ -103,41 +115,116 @@ function filterTeam(status, button) {
 }
 
 async function editMapLocation(responder) {
-  const currentLocation = responder.latitude == null || responder.longitude == null
-    ? ""
-    : `${responder.latitude}, ${responder.longitude}`;
-  const value = window.prompt(
-    "Map coordinates (latitude, longitude). Leave empty to remove the location:",
-    currentLocation
-  );
-  if (value === null) return;
-
-  let latitude = null;
-  let longitude = null;
-  if (value.trim()) {
-    const coordinates = value.split(",").map((coordinate) => coordinate.trim());
-    if (coordinates.length !== 2 || coordinates.some((coordinate) => !coordinate)) {
-      window.alert("Enter coordinates as latitude, longitude.");
-      return;
-    }
-
-    [latitude, longitude] = coordinates.map(Number);
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
-        latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
-      window.alert("Enter valid latitude and longitude values.");
-      return;
-    }
+  if (!window.L || !window.GINATILAN_MAP_CONFIG || !locationDialog) {
+    window.alert("The map location picker could not be loaded.");
+    return;
   }
 
+  locationResponder = responder;
+  selectedLocation = responder.latitude == null || responder.longitude == null
+    ? null
+    : { latitude: Number(responder.latitude), longitude: Number(responder.longitude) };
+  locationWasCleared = false;
+  locationChanged = false;
+  locationClearButton.disabled = selectedLocation == null;
+  locationSaveButton.disabled = true;
+  initializeLocationPicker();
+  updateLocationPickerSelection();
+  locationDialog.showModal();
+  window.requestAnimationFrame(() => locationPickerMap.invalidateSize());
+}
+
+function updateLocationPickerSelection() {
+  if (selectedLocation) {
+    const point = [selectedLocation.latitude, selectedLocation.longitude];
+    if (locationPickerMarker) locationPickerMarker.setLatLng(point);
+    else locationPickerMarker = L.marker(point).addTo(locationPickerMap);
+    locationCoordinatesElement.textContent =
+      `Selected base location: ${selectedLocation.latitude.toFixed(6)}, ${selectedLocation.longitude.toFixed(6)}`;
+    locationPickerMap.setView(point, Math.max(locationPickerMap.getZoom(), 16));
+  } else {
+    if (locationPickerMarker) {
+      locationPickerMap.removeLayer(locationPickerMarker);
+      locationPickerMarker = null;
+    }
+    locationCoordinatesElement.textContent = locationWasCleared
+      ? "The responder location will be removed."
+      : "Click the map to select a location.";
+  }
+}
+
+function initializeLocationPicker() {
+  if (locationPickerMap) return;
+  locationPickerMap = L.map(locationMapElement, {
+    scrollWheelZoom: false,
+    minZoom: 10,
+    maxZoom: 18
+  }).setView([9.5699, 123.3124], 13);
+
+  const onlineLayer = L.tileLayer(window.GINATILAN_MAP_CONFIG.openStreetMapTileUrl, {
+    minZoom: 10,
+    maxZoom: 18,
+    maxNativeZoom: 19,
+    attribution: window.GINATILAN_MAP_CONFIG.openStreetMapAttribution
+  });
+  const offlineLayer = L.tileLayer(window.GINATILAN_MAP_CONFIG.offlineStreetTileUrl, {
+    minZoom: 9,
+    maxZoom: 18,
+    maxNativeZoom: 16,
+    attribution: window.GINATILAN_MAP_CONFIG.offlineStreetAttribution
+  });
+  onlineLayer.on("tileerror", () => {
+    if (navigator.onLine && locationPickerMap.hasLayer(onlineLayer)) {
+      locationPickerMap.removeLayer(onlineLayer);
+      offlineLayer.addTo(locationPickerMap);
+    }
+  });
+  (navigator.onLine ? onlineLayer : offlineLayer).addTo(locationPickerMap);
+  locationPickerMap.on("click", (event) => {
+    selectedLocation = {
+      latitude: event.latlng.lat,
+      longitude: event.latlng.lng
+    };
+    locationWasCleared = false;
+    locationChanged = true;
+    locationClearButton.disabled = false;
+    locationSaveButton.disabled = false;
+    updateLocationPickerSelection();
+  });
+  locationClearButton.addEventListener("click", () => {
+    selectedLocation = null;
+    locationWasCleared = true;
+    locationChanged = true;
+    locationClearButton.disabled = true;
+    locationSaveButton.disabled = false;
+    updateLocationPickerSelection();
+  });
+  document.getElementById("locationCancelButton").addEventListener("click", () => {
+    locationDialog.close();
+  });
+  locationDialog.addEventListener("click", (event) => {
+    if (event.target === locationDialog) locationDialog.close();
+  });
+  locationSaveButton.addEventListener("click", saveMapLocation);
+}
+
+async function saveMapLocation() {
+  if (!locationResponder || !locationChanged || (!selectedLocation && !locationWasCleared)) return;
+  locationSaveButton.disabled = true;
   try {
-    await EmergencyApi.request(`/api/admin/responders/${responder.id}/location`, {
+    await EmergencyApi.request(`/api/admin/responders/${locationResponder.id}/location`, {
       method: "PATCH",
       role: "admin",
-      body: { latitude, longitude }
+      body: {
+        latitude: selectedLocation ? selectedLocation.latitude : null,
+        longitude: selectedLocation ? selectedLocation.longitude : null
+      }
     });
+    locationDialog.close();
     await render();
   } catch (error) {
     window.alert(error.message);
+    locationSaveButton.disabled = false;
   }
 }
 

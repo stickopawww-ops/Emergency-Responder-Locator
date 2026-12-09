@@ -84,12 +84,16 @@ body {
 /* MAP */
 
 .map-container {
-  height: 145px;
   width: 100%;
   position: relative;
   overflow: hidden;
   border-radius: 12px;
   background: #bce2e5;
+  border: 0;
+}
+
+.power-outage-map .leaflet-boundaryPane-pane {
+  display: none;
 }
 
 .map-art {
