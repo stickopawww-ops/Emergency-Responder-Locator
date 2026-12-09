@@ -44,28 +44,30 @@ signinForm.addEventListener("submit", async function(event) {
 
     const submitButton = signinForm.querySelector('button[type="submit"]');
     submitButton.disabled = true;
-    submitButton.textContent = "Signing in...";
+    submitButton.textContent = "Sending code...";
     message.textContent = "";
 
     try {
-        const result = await EmergencyApi.request("/api/auth/responders/login", {
+        const challenge = await EmergencyApi.request("/api/auth/responders/login", {
             method: "POST",
             auth: false,
             body: { phone: `+63${number}`, password: password.value }
         });
-        sessionStorage.setItem("responderAuthToken", result.token);
+        sessionStorage.setItem("responderChallengeId", challenge.challengeId);
+        if (challenge.developmentCode) {
+            sessionStorage.setItem("responderDevelopmentCode", challenge.developmentCode);
+        } else {
+            sessionStorage.removeItem("responderDevelopmentCode");
+        }
         localStorage.setItem("responderPhone", number);
-        localStorage.setItem("responderApprovalStatus", result.responder.approvalStatus.toLowerCase());
-        localStorage.setItem("responderUnitType", result.responder.unitType || "");
-        localStorage.setItem("responderUnitName", result.responder.unitName || "");
-        localStorage.setItem("responderBaseStation", result.responder.baseStation || "");
-        window.location.href = "../../../Responder today (avail, profile and history/responders(avail)/to.avail.html";
+        localStorage.setItem("responderVerificationPurpose", "signin");
+        window.location.href = "../verification/verification.html";
     } catch (error) {
         message.style.color = "red";
         message.textContent = error.message;
     } finally {
         submitButton.disabled = false;
-        submitButton.textContent = "Sign in";
+        submitButton.textContent = "Send verification code";
     }
 });
 

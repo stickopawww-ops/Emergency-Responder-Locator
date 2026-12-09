@@ -45,6 +45,11 @@ loginForm.addEventListener("submit", async function (event) {
         });
         sessionStorage.setItem("adminChallengeId", challenge.challengeId);
         sessionStorage.setItem("adminMaskedPhone", challenge.maskedPhone);
+        if (challenge.developmentCode) {
+            sessionStorage.setItem("adminDevelopmentCode", challenge.developmentCode);
+        } else {
+            sessionStorage.removeItem("adminDevelopmentCode");
+        }
         window.location.href = "admin-verify.html";
     } catch (error) {
         alert(error.message);

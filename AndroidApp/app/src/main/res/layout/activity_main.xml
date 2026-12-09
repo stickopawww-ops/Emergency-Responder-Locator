@@ -191,7 +191,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Reports are saved on this device and queued until a network connection is available." />
+                android:text="Reports are saved on this device and queued until a network connection is available. This app does not directly contact emergency services." />
 
             <Spinner
                 android:id="@+id/reportCategoryInput"
@@ -224,6 +224,19 @@
                 android:layout_height="wrap_content"
                 android:entries="@array/emergency_priorities"
                 android:minHeight="48dp" />
+
+            <Button
+                android:id="@+id/attachLocationButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Attach current location (optional)" />
+
+            <TextView
+                android:id="@+id/reportLocationText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:text="No location attached." />
 
             <Button
                 android:id="@+id/submitReportButton"

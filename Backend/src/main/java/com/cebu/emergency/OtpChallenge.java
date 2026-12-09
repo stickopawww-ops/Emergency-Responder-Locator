@@ -26,6 +26,8 @@ public class OtpChallenge {
 
     @Column(nullable = false)
     Instant lastSentAt;
+    @Transient
+    String developmentCode;
 
     protected OtpChallenge() {}
 }

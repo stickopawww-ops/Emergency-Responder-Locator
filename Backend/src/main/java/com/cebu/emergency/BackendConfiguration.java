@@ -53,8 +53,8 @@ class BackendConfiguration {
 
     @Bean
     @Profile("dev")
-    SmsDelivery consoleSmsDelivery() {
-        return (phone, message) -> System.out.printf("SMS to %s: %s%n", phone, message);
+    SmsDelivery developmentSmsDelivery() {
+        return (phone, message) -> {};
     }
 
     @Bean

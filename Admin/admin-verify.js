@@ -6,11 +6,23 @@ const form = document.getElementById("verifyForm");
 const message = document.getElementById("message");
 const submitButton = form.querySelector('[type="submit"]');
 const resendButton = document.getElementById("resendCode");
+const developmentCodeNotice = document.getElementById("developmentCodeNotice");
+
+function showDevelopmentCode(code) {
+    developmentCodeNotice.hidden = !code;
+    developmentCodeNotice.textContent = code
+        ? `Development code: ${code}. No SMS was sent.`
+        : "";
+    document.getElementById("verificationPrompt").textContent = code
+        ? "Enter the 6-digit development code for"
+        : "Enter the 6-digit code sent to";
+}
 
 if (!challengeId) {
     window.location.replace("admin-signin.html");
 } else {
     document.getElementById("maskedPhone").textContent = maskedPhone || "your registered number";
+    showDevelopmentCode(sessionStorage.getItem("adminDevelopmentCode"));
 }
 
 inputs.forEach((input, index) => {
@@ -66,6 +78,7 @@ form.addEventListener("submit", async (event) => {
         sessionStorage.setItem("adminAuthToken", result.token);
         sessionStorage.removeItem(challengeKey);
         sessionStorage.removeItem("adminMaskedPhone");
+        sessionStorage.removeItem("adminDevelopmentCode");
         window.location.href = "live.html";
     } catch (error) {
         message.textContent = error.message;
@@ -85,12 +98,20 @@ resendButton.addEventListener("click", async () => {
         });
         challengeId = result.challengeId;
         sessionStorage.setItem(challengeKey, challengeId);
+        if (result.developmentCode) {
+            sessionStorage.setItem("adminDevelopmentCode", result.developmentCode);
+        } else {
+            sessionStorage.removeItem("adminDevelopmentCode");
+        }
+        showDevelopmentCode(result.developmentCode);
         inputs.forEach((input) => {
             input.value = "";
         });
         inputs[0].focus();
         message.style.color = "#1a7a2e";
-        message.textContent = "A new code has been sent.";
+        message.textContent = result.developmentCode
+            ? "A new development code was generated."
+            : "A new code has been sent.";
     } catch (error) {
         message.style.color = "#9b1c1c";
         message.textContent = error.message;

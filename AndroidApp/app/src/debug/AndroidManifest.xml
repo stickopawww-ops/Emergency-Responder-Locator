@@ -3,12 +3,6 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <application
-        android:allowBackup="false"
-        android:label="Emergency Responder Locator"
-        android:usesCleartextTraffic="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
-
-    </application>
+    <application android:usesCleartextTraffic="true" />
 
 </manifest>

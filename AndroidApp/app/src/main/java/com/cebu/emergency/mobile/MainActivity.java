@@ -2,9 +2,16 @@ package com.cebu.emergency.mobile;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.Manifest;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.view.View;
@@ -20,6 +27,7 @@ import org.json.JSONObject;
 
 import java.text.DateFormat;
 import java.util.Date;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
@@ -29,8 +37,11 @@ public final class MainActivity extends Activity {
     private static final String PREFERENCES = "responder_session";
     private static final String TOKEN_KEY = "bearer_token";
     private static final String RESPONDER_ID_KEY = "responder_id";
+    private static final int LOCATION_PERMISSION_REQUEST = 41;
+    private static final long LOCATION_TIMEOUT_MILLIS = 15000L;
 
     private final ExecutorService databaseExecutor = Executors.newSingleThreadExecutor();
+    private final Handler locationHandler = new Handler(Looper.getMainLooper());
     private EditText fullNameInput;
     private EditText phoneInput;
     private EditText passwordInput;
@@ -46,9 +57,11 @@ public final class MainActivity extends Activity {
     private Button registerButton;
     private Button loginButton;
     private Button submitReportButton;
+    private Button attachLocationButton;
     private Button logoutButton;
     private TextView statusText;
     private TextView reportCacheText;
+    private TextView reportLocationText;
     private LinearLayout registrationPanel;
     private LinearLayout loginPanel;
     private LinearLayout reportPanel;
@@ -57,6 +70,10 @@ public final class MainActivity extends Activity {
     private String pendingRegistrationChallengeId;
     private String pendingRegistrationPhone;
     private String pendingRegistrationDevelopmentCode;
+    private LocationManager locationManager;
+    private LocationListener locationListener;
+    private Runnable locationTimeout;
+    private Location reportLocation;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,6 +105,7 @@ public final class MainActivity extends Activity {
         findViewById(R.id.forgotPasswordButton).setOnClickListener(view -> beginPasswordRecovery());
         logoutButton.setOnClickListener(view -> logout());
         submitReportButton.setOnClickListener(view -> saveEmergencyReport());
+        attachLocationButton.setOnClickListener(view -> requestReportLocation());
         findViewById(R.id.syncReportsButton).setOnClickListener(view -> {
             statusText.setText("Queued reports will sync when a network is available.");
             EmergencyReportSyncWorker.enqueue(this);
@@ -118,9 +136,11 @@ public final class MainActivity extends Activity {
         registerButton = findViewById(R.id.registerButton);
         loginButton = findViewById(R.id.loginButton);
         submitReportButton = findViewById(R.id.submitReportButton);
+        attachLocationButton = findViewById(R.id.attachLocationButton);
         logoutButton = findViewById(R.id.logoutButton);
         statusText = findViewById(R.id.statusText);
         reportCacheText = findViewById(R.id.reportCacheText);
+        reportLocationText = findViewById(R.id.reportLocationText);
     }
 
     private void showPanel(LinearLayout selected) {
@@ -602,6 +622,10 @@ public final class MainActivity extends Activity {
                 requesterPhone,
                 priority,
                 System.currentTimeMillis());
+        if (reportLocation != null) {
+            report.latitude = reportLocation.getLatitude();
+            report.longitude = reportLocation.getLongitude();
+        }
         submitReportButton.setEnabled(false);
         statusText.setText("Saving report on this device...");
         databaseExecutor.execute(() -> {
@@ -612,11 +636,148 @@ public final class MainActivity extends Activity {
                 }
                 submitReportButton.setEnabled(true);
                 reportDescriptionInput.setText("");
+                reportLocation = null;
+                reportLocationText.setText("No location attached.");
                 statusText.setText("Emergency report saved locally. Sync will retry when connected.");
                 EmergencyReportSyncWorker.enqueue(this);
                 loadCachedReports();
             });
         });
+    }
+
+    private void requestReportLocation() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+            }, LOCATION_PERMISSION_REQUEST);
+            return;
+        }
+        beginLocationCapture();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(
+            int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != LOCATION_PERMISSION_REQUEST) {
+            return;
+        }
+        boolean granted = false;
+        for (int result : grantResults) {
+            if (result == PackageManager.PERMISSION_GRANTED) {
+                granted = true;
+                break;
+            }
+        }
+        if (granted) {
+            beginLocationCapture();
+        } else {
+            statusText.setText("Location permission was denied. You can still save the report without a location.");
+        }
+    }
+
+    private void beginLocationCapture() {
+        boolean fineLocationGranted =
+                checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+        locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        List<String> providers = new ArrayList<>();
+        if (fineLocationGranted) {
+            providers.add(LocationManager.GPS_PROVIDER);
+        }
+        providers.add(LocationManager.NETWORK_PROVIDER);
+
+        locationListener = new LocationListener() {
+            @Override
+            public void onLocationChanged(Location location) {
+                long locationAgeMillis = System.currentTimeMillis() - location.getTime();
+                if (locationAgeMillis < 0 || locationAgeMillis > 120000L) {
+                    return;
+                }
+                finishLocationCapture();
+                reportLocation = new Location(location);
+                String accuracy = location.hasAccuracy()
+                        ? String.format(java.util.Locale.US, " (accuracy about +/- %.0f m)", location.getAccuracy())
+                        : "";
+                reportLocationText.setText(String.format(
+                        java.util.Locale.US,
+                        "Location attached: %.5f, %.5f%s",
+                        location.getLatitude(),
+                        location.getLongitude(),
+                        accuracy));
+                statusText.setText("Location attached to this report. It will be sent when the report syncs.");
+            }
+
+            @Override
+            public void onProviderEnabled(String provider) {
+            }
+
+            @Override
+            public void onProviderDisabled(String provider) {
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public void onStatusChanged(String provider, int status, Bundle extras) {
+            }
+        };
+
+        boolean requested = false;
+        try {
+            for (String provider : providers) {
+                if (locationManager.isProviderEnabled(provider)) {
+                    locationManager.requestLocationUpdates(provider, 0L, 0f, locationListener, Looper.getMainLooper());
+                    requested = true;
+                }
+            }
+        } catch (SecurityException exception) {
+            finishLocationCapture();
+            statusText.setText("Location permission is unavailable. You can still save the report without a location.");
+            return;
+        } catch (IllegalArgumentException exception) {
+            finishLocationCapture();
+            statusText.setText("This device cannot provide a location right now.");
+            return;
+        }
+
+        if (!requested) {
+            finishLocationCapture();
+            statusText.setText("Turn on device location to attach coordinates. You can still save the report without them.");
+            return;
+        }
+
+        reportLocationText.setText("Getting a location fix (up to 15 seconds)...");
+        statusText.setText("Waiting for device location...");
+        locationTimeout = () -> {
+            finishLocationCapture();
+            statusText.setText("Location unavailable. You can retry or save the report without coordinates.");
+            reportLocationText.setText("No location attached.");
+        };
+        locationHandler.postDelayed(locationTimeout, LOCATION_TIMEOUT_MILLIS);
+    }
+
+    private void finishLocationCapture() {
+        if (locationTimeout != null) {
+            locationHandler.removeCallbacks(locationTimeout);
+            locationTimeout = null;
+        }
+        if (locationManager != null && locationListener != null) {
+            try {
+                locationManager.removeUpdates(locationListener);
+            } catch (SecurityException exception) {
+                statusText.setText("Location permission changed while reading coordinates.");
+            }
+        }
+        locationListener = null;
+    }
+
+    @Override
+    protected void onDestroy() {
+        finishLocationCapture();
+        databaseExecutor.shutdown();
+        super.onDestroy();
     }
 
     private void loadCachedReports() {

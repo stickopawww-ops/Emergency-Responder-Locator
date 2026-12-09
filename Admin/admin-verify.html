@@ -21,8 +21,10 @@
         <section class="login-content">
             <h1>Verify admin sign in</h1>
             <p class="description">
-                Enter the 6-digit code sent to <strong id="maskedPhone"></strong>.
+                <span id="verificationPrompt">Enter the 6-digit code sent to</span>
+                <strong id="maskedPhone"></strong>.
             </p>
+            <p id="developmentCodeNotice" class="development-code" role="status" hidden></p>
 
             <form id="verifyForm">
                 <div class="otp" aria-label="Six-digit verification code">

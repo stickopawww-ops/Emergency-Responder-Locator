@@ -23,6 +23,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.ResponseEntity;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -38,13 +40,14 @@ class ResponderRegistrationTest {
     @Mock private AuditEventRepository auditEvents;
     @Mock private PasswordEncoder passwords;
     @Mock private SmsDelivery sms;
+    @Mock private Environment environment;
 
     private ApiController controller;
 
     @BeforeEach
     void setUp() {
         controller = new ApiController(
-            responders, incidents, admins, sessions, challenges, auditEvents, passwords, sms);
+            responders, incidents, admins, sessions, challenges, auditEvents, passwords, sms, environment);
     }
 
     @Test
@@ -61,6 +64,7 @@ class ResponderRegistrationTest {
         oldChallenge.expiresAt = Instant.now().plusSeconds(300);
 
         when(responders.findByPhone(PHONE)).thenReturn(Optional.of(rejected));
+        when(environment.acceptsProfiles(any(Profiles.class))).thenReturn(false);
         when(passwords.encode(anyString())).thenAnswer(invocation -> "hashed:" + invocation.getArgument(0));
         when(challenges.findBySubjectIdAndPurpose(42L, "RESPONDER_VERIFY"))
             .thenReturn(List.of(oldChallenge));

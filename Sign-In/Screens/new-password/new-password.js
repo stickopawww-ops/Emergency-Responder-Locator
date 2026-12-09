@@ -75,6 +75,7 @@ resetForm.addEventListener("submit", async (event) => {
         });
         sessionStorage.removeItem("responderResetToken");
         sessionStorage.removeItem("responderChallengeId");
+        sessionStorage.removeItem("responderDevelopmentCode");
         localStorage.removeItem("responderVerificationPurpose");
         localStorage.removeItem("responderVerified");
         localStorage.setItem("responderPasswordResetCompleted", "true");
