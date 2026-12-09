@@ -1,6 +1,7 @@
 package com.cebu.emergency.mobile;
 
 import org.json.JSONException;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -97,6 +98,39 @@ final class ResponderApiClient {
         request("GET", "api/responder/me", null, token, callback);
     }
 
+    void getResponderDirectory(DirectoryCallback callback) {
+        NETWORK_EXECUTOR.execute(() -> {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(baseUrl + "api/responders").openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(15000);
+                connection.setRequestProperty("Accept", "application/json");
+
+                int statusCode = connection.getResponseCode();
+                InputStream stream = statusCode >= 200 && statusCode < 300
+                        ? connection.getInputStream()
+                        : connection.getErrorStream();
+                String responseText = readResponse(stream);
+                if (statusCode < 200 || statusCode >= 300) {
+                    callback.onError(errorMessage(responseText));
+                    return;
+                }
+                callback.onSuccess(new JSONArray(responseText));
+            } catch (IOException exception) {
+                callback.onNetworkError("Cannot connect to the backend at " + baseUrl
+                        + ". Showing any responder units saved on this device.");
+            } catch (JSONException exception) {
+                callback.onError("The backend returned an invalid responder directory.");
+            } finally {
+                if (connection != null) {
+                    connection.disconnect();
+                }
+            }
+        });
+    }
+
     void logout(String token, Callback callback) {
         request("POST", "api/responder/logout", new JSONObject(), token, callback);
     }
@@ -149,20 +183,14 @@ final class ResponderApiClient {
                         : connection.getErrorStream();
                 String responseText = readResponse(stream);
                 if (statusCode < 200 || statusCode >= 300) {
-                    String message = "The request could not be completed.";
-                    try {
-                        message = new JSONObject(responseText).optString("message", message);
-                    } catch (JSONException ignored) {
-                        // Keep the generic message when the server does not return a JSON error.
-                    }
-                    callback.onError(message);
+                    callback.onError(errorMessage(responseText));
                     return;
                 }
                 callback.onSuccess(responseText.trim().isEmpty()
                         ? new JSONObject()
                         : new JSONObject(responseText));
             } catch (IOException exception) {
-                callback.onError("Cannot connect to the backend at " + baseUrl
+                callback.onNetworkError("Cannot connect to the backend at " + baseUrl
                         + ". Check the server and network address.");
             } catch (JSONException exception) {
                 callback.onError("The backend returned an invalid response.");
@@ -172,6 +200,15 @@ final class ResponderApiClient {
                 }
             }
         });
+    }
+
+    private static String errorMessage(String responseText) {
+        try {
+            return new JSONObject(responseText).optString(
+                    "message", "The request could not be completed.");
+        } catch (JSONException exception) {
+            return "The request could not be completed.";
+        }
     }
 
     private static String readResponse(InputStream stream) throws IOException {
@@ -193,6 +230,18 @@ final class ResponderApiClient {
         void onSuccess(JSONObject response);
 
         void onError(String message);
+
+        default void onNetworkError(String message) {
+            onError(message);
+        }
+    }
+
+    interface DirectoryCallback {
+        void onSuccess(JSONArray responders);
+
+        void onError(String message);
+
+        void onNetworkError(String message);
     }
 
     static final class Registration {

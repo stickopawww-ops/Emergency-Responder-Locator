@@ -26,4 +26,22 @@ interface MobileDao {
 
     @Query("SELECT * FROM cached_responders WHERE responderId = :id LIMIT 1")
     CachedResponder responder(long id);
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void savePendingRegistration(PendingRegistration registration);
+
+    @Query("SELECT * FROM pending_registrations ORDER BY createdAtMillis DESC LIMIT 1")
+    PendingRegistration pendingRegistration();
+
+    @Query("DELETE FROM pending_registrations WHERE phone = :phone")
+    void deletePendingRegistration(String phone);
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void saveResponderUnits(List<CachedResponderUnit> units);
+
+    @Query("DELETE FROM cached_responder_units")
+    void deleteResponderUnits();
+
+    @Query("SELECT * FROM cached_responder_units ORDER BY unitType, unitName, fullName")
+    List<CachedResponderUnit> responderUnits();
 }

@@ -3,12 +3,15 @@ package com.cebu.emergency.mobile;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -22,6 +25,7 @@ import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -59,11 +63,16 @@ public final class MainActivity extends Activity {
     private Button submitReportButton;
     private Button attachLocationButton;
     private Button logoutButton;
+    private Button resumeRegistrationDraftButton;
+    private Button refreshDirectoryButton;
+    private Button callEmergencyButton;
     private TextView statusText;
     private TextView reportCacheText;
     private TextView reportLocationText;
+    private TextView directoryText;
     private LinearLayout registrationPanel;
     private LinearLayout loginPanel;
+    private LinearLayout directoryPanel;
     private LinearLayout reportPanel;
     private ResponderApiClient apiClient;
     private SharedPreferences sessionPreferences;
@@ -85,6 +94,11 @@ public final class MainActivity extends Activity {
         bindViews();
         findViewById(R.id.registerTab).setOnClickListener(view -> showPanel(registrationPanel));
         findViewById(R.id.loginTab).setOnClickListener(view -> showPanel(loginPanel));
+        findViewById(R.id.unitsTab).setOnClickListener(view -> {
+            showPanel(directoryPanel);
+            loadCachedDirectory();
+            refreshResponderDirectory();
+        });
         findViewById(R.id.reportTab).setOnClickListener(view -> {
             showPanel(reportPanel);
             loadCachedReports();
@@ -106,6 +120,9 @@ public final class MainActivity extends Activity {
         logoutButton.setOnClickListener(view -> logout());
         submitReportButton.setOnClickListener(view -> saveEmergencyReport());
         attachLocationButton.setOnClickListener(view -> requestReportLocation());
+        resumeRegistrationDraftButton.setOnClickListener(view -> restorePendingRegistrationDraft(true));
+        refreshDirectoryButton.setOnClickListener(view -> refreshResponderDirectory());
+        callEmergencyButton.setOnClickListener(view -> openEmergencyDialer());
         findViewById(R.id.syncReportsButton).setOnClickListener(view -> {
             statusText.setText("Queued reports will sync when a network is available.");
             EmergencyReportSyncWorker.enqueue(this);
@@ -115,11 +132,13 @@ public final class MainActivity extends Activity {
         restoreResponderSession();
         loadCachedReports();
         schedulePendingReports();
+        restorePendingRegistrationDraft(false);
     }
 
     private void bindViews() {
         registrationPanel = findViewById(R.id.registrationPanel);
         loginPanel = findViewById(R.id.loginPanel);
+        directoryPanel = findViewById(R.id.directoryPanel);
         reportPanel = findViewById(R.id.reportPanel);
         fullNameInput = findViewById(R.id.fullNameInput);
         phoneInput = findViewById(R.id.phoneInput);
@@ -138,14 +157,19 @@ public final class MainActivity extends Activity {
         submitReportButton = findViewById(R.id.submitReportButton);
         attachLocationButton = findViewById(R.id.attachLocationButton);
         logoutButton = findViewById(R.id.logoutButton);
+        resumeRegistrationDraftButton = findViewById(R.id.resumeRegistrationDraftButton);
+        refreshDirectoryButton = findViewById(R.id.refreshDirectoryButton);
+        callEmergencyButton = findViewById(R.id.callEmergencyButton);
         statusText = findViewById(R.id.statusText);
         reportCacheText = findViewById(R.id.reportCacheText);
         reportLocationText = findViewById(R.id.reportLocationText);
+        directoryText = findViewById(R.id.directoryText);
     }
 
     private void showPanel(LinearLayout selected) {
         registrationPanel.setVisibility(selected == registrationPanel ? View.VISIBLE : View.GONE);
         loginPanel.setVisibility(selected == loginPanel ? View.VISIBLE : View.GONE);
+        directoryPanel.setVisibility(selected == directoryPanel ? View.VISIBLE : View.GONE);
         reportPanel.setVisibility(selected == reportPanel ? View.VISIBLE : View.GONE);
     }
 
@@ -170,13 +194,18 @@ public final class MainActivity extends Activity {
         }
 
         String phone = "+63" + phoneDigits;
+        String unitType = unitTypeInput.getSelectedItem().toString();
+        String unitName = unitNameInput.getText().toString().trim();
+        String baseStation = baseStationInput.getText().toString().trim();
         ResponderApiClient.Registration registration = new ResponderApiClient.Registration(
                 fullName,
                 phone,
                 password,
-                unitTypeInput.getSelectedItem().toString(),
-                unitNameInput.getText().toString().trim(),
-                baseStationInput.getText().toString().trim());
+                unitType,
+                unitName,
+                baseStation);
+        PendingRegistration draft = new PendingRegistration(
+                phone, fullName, unitType, unitName, baseStation, System.currentTimeMillis());
 
         hideKeyboard();
         setRegistrationSubmitting(true);
@@ -197,6 +226,9 @@ public final class MainActivity extends Activity {
                         statusText.setText("The backend did not return a verification challenge.");
                         return;
                     }
+                    databaseExecutor.execute(() -> MobileDatabase.getInstance(getApplicationContext())
+                            .mobileDao().deletePendingRegistration(phone));
+                    resumeRegistrationDraftButton.setVisibility(View.GONE);
                     showCodeDialog(
                             "Verify phone number",
                             phone,
@@ -216,6 +248,64 @@ public final class MainActivity extends Activity {
                     statusText.setText(message);
                 });
             }
+
+            @Override
+            public void onNetworkError(String message) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    setRegistrationSubmitting(false);
+                    passwordInput.setText("");
+                    saveRegistrationDraft(draft, message);
+                });
+            }
+        });
+    }
+
+    private void saveRegistrationDraft(PendingRegistration draft, String networkError) {
+        databaseExecutor.execute(() -> {
+            MobileDatabase.getInstance(getApplicationContext())
+                    .mobileDao().savePendingRegistration(draft);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                resumeRegistrationDraftButton.setVisibility(View.VISIBLE);
+                statusText.setText(networkError + "\nRegistration details saved offline. For your security, the password was cleared and was not saved. Re-enter it when you reconnect, then tap Register.");
+            });
+        });
+    }
+
+    private void restorePendingRegistrationDraft(boolean showStatus) {
+        databaseExecutor.execute(() -> {
+            PendingRegistration draft = MobileDatabase.getInstance(getApplicationContext())
+                    .mobileDao().pendingRegistration();
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (draft == null) {
+                    resumeRegistrationDraftButton.setVisibility(View.GONE);
+                    if (showStatus) {
+                        statusText.setText("There is no saved registration draft.");
+                    }
+                    return;
+                }
+                fullNameInput.setText(draft.fullName);
+                phoneInput.setText(draft.phone.replaceFirst("^\\+63", ""));
+                unitNameInput.setText(draft.unitName == null ? "" : draft.unitName);
+                baseStationInput.setText(draft.baseStation == null ? "" : draft.baseStation);
+                passwordInput.setText("");
+                for (int index = 0; index < unitTypeInput.getCount(); index++) {
+                    if (draft.unitType.equalsIgnoreCase(unitTypeInput.getItemAtPosition(index).toString())) {
+                        unitTypeInput.setSelection(index);
+                        break;
+                    }
+                }
+                resumeRegistrationDraftButton.setVisibility(View.GONE);
+                statusText.setText("Saved registration draft loaded. Re-enter the password and submit when online.");
+            });
         });
     }
 
@@ -602,6 +692,124 @@ public final class MainActivity extends Activity {
                     // Keep the user signed out locally if the device has no connection.
                 }
             });
+        }
+    }
+
+    private void loadCachedDirectory() {
+        databaseExecutor.execute(() -> {
+            List<CachedResponderUnit> units = MobileDatabase.getInstance(getApplicationContext())
+                    .mobileDao().responderUnits();
+            runOnUiThread(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    if (units.isEmpty()) {
+                        directoryText.setText("No responder directory is saved on this device yet. Connect to the internet and refresh.");
+                    } else {
+                        showResponderDirectory(units);
+                    }
+                }
+            });
+        });
+    }
+
+    private void refreshResponderDirectory() {
+        directoryText.setText("Refreshing the public responder directory...");
+        apiClient.getResponderDirectory(new ResponderApiClient.DirectoryCallback() {
+            @Override
+            public void onSuccess(JSONArray responders) {
+                try {
+                    long cachedAtMillis = System.currentTimeMillis();
+                    List<CachedResponderUnit> units = new ArrayList<>();
+                    for (int index = 0; index < responders.length(); index++) {
+                        JSONObject responder = responders.getJSONObject(index);
+                        CachedResponderUnit unit = new CachedResponderUnit();
+                        unit.responderId = responder.getLong("id");
+                        unit.fullName = responder.optString("fullName", "");
+                        unit.unitType = responder.optString("unitType", null);
+                        unit.unitName = responder.optString("unitName", null);
+                        unit.baseStation = responder.optString("baseStation", null);
+                        unit.availability = responder.optString("availability", null);
+                        unit.cachedAtMillis = cachedAtMillis;
+                        units.add(unit);
+                    }
+                    databaseExecutor.execute(() -> {
+                        MobileDatabase database = MobileDatabase.getInstance(getApplicationContext());
+                        database.runInTransaction(() -> {
+                            database.mobileDao().deleteResponderUnits();
+                            if (!units.isEmpty()) {
+                                database.mobileDao().saveResponderUnits(units);
+                            }
+                        });
+                        runOnUiThread(() -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                showResponderDirectory(units);
+                            }
+                        });
+                    });
+                } catch (JSONException exception) {
+                    runOnUiThread(() -> {
+                        if (!isFinishing() && !isDestroyed()) {
+                            directoryText.setText("The responder directory response was invalid. Any saved directory remains available offline.");
+                        }
+                    });
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        directoryText.setText(message + "\n\nShowing the last directory saved on this device, if available.");
+                        loadCachedDirectory();
+                    }
+                });
+            }
+
+            @Override
+            public void onNetworkError(String message) {
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        directoryText.setText(message);
+                        loadCachedDirectory();
+                    }
+                });
+            }
+        });
+    }
+
+    private void showResponderDirectory(List<CachedResponderUnit> units) {
+        if (units.isEmpty()) {
+            directoryText.setText("No approved, on-duty responder units were returned by the backend.");
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        long cachedAtMillis = units.get(0).cachedAtMillis;
+        text.append("Saved on this device: ")
+                .append(DateFormat.getDateTimeInstance().format(new Date(cachedAtMillis)))
+                .append("\n\n");
+        for (CachedResponderUnit unit : units) {
+            String displayName = unit.unitName == null || unit.unitName.trim().isEmpty()
+                    ? unit.fullName : unit.unitName;
+            text.append(displayName);
+            if (unit.unitType != null && !unit.unitType.trim().isEmpty()) {
+                text.append(" - ").append(unit.unitType);
+            }
+            if (unit.baseStation != null && !unit.baseStation.trim().isEmpty()) {
+                text.append("\nBase station: ").append(unit.baseStation);
+            }
+            if (unit.availability != null && !unit.availability.trim().isEmpty()) {
+                text.append("\nAvailability: ").append(unit.availability.replace('_', ' '));
+            }
+            text.append("\n\n");
+        }
+        directoryText.setText(text.toString().trim());
+    }
+
+    private void openEmergencyDialer() {
+        Intent dialIntent = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:911"));
+        try {
+            startActivity(dialIntent);
+        } catch (ActivityNotFoundException exception) {
+            statusText.setText("No phone dialer is available on this device.");
         }
     }
 

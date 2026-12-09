@@ -37,6 +37,13 @@
                 android:text="Sign in" />
 
             <Button
+                android:id="@+id/unitsTab"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Units" />
+
+            <Button
                 android:id="@+id/reportTab"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -118,6 +125,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:text="Register" />
+
+            <Button
+                android:id="@+id/resumeRegistrationDraftButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Load saved registration draft"
+                android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout
@@ -174,6 +188,41 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/directoryPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Responder units"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Only public unit details are shown. The directory refreshes when online and the latest result is saved on this device." />
+
+            <Button
+                android:id="@+id/refreshDirectoryButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Refresh responder directory" />
+
+            <TextView
+                android:id="@+id/directoryText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:accessibilityLiveRegion="polite"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/reportPanel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -192,6 +241,18 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Reports are saved on this device and queued until a network connection is available. This app does not directly contact emergency services." />
+
+            <Button
+                android:id="@+id/callEmergencyButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Open emergency dialer (911)" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="The dialer requires cellular service and may not be available in every location. Confirm local emergency numbers with your carrier or local authorities." />
 
             <Spinner
                 android:id="@+id/reportCategoryInput"

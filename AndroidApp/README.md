@@ -39,6 +39,9 @@ Alternatively, if not using USB forwarding, set `apiBaseUrl` to the computer's r
 - Emergency reports are saved to a Room database before submission. WorkManager queues synchronization until a network is available; a stable client UUID and server lookup help avoid reposting a report if the app stops after server acceptance.
 - The local report history shows queued, synced, and server-rejected reports. Reports rejected by the server stay on-device for review.
 - Reporters can explicitly grant location permission and attach a one-time location fix to an emergency report; reports can still be saved without location permission or a location fix.
+- Registration form details can be saved locally after a network failure. Passwords are never stored; re-enter the password and submit the registration when online. OTP verification still requires the backend.
+- The Units tab refreshes the backend's public, approved, on-duty responder directory and caches the result for offline viewing. It does not expose responder phone numbers, and an empty or stale cache is not proof that help is available.
+- The Emergency tab can open the phone dialer with 911 prefilled. The app does not place the call automatically; cellular service and local emergency-number availability are required.
 - A development code is displayed only when the backend returns `developmentCode`; production continues to rely on the configured SMS provider.
 - Debug builds permit cleartext traffic to support the standard emulator URL. Configure HTTPS for release builds; release builds do not enable cleartext traffic.
 
