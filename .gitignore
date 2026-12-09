@@ -9,6 +9,10 @@ backend-responder/*.log
 Thumbs.db
 # Dependencies
 node_modules/
+/AndroidApp/.gradle/
+/AndroidApp/local.properties
+/AndroidApp/**/build/
+/AndroidApp/.idea/
 
 # Environment variables
 .env

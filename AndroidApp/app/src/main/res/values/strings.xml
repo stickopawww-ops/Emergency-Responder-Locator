@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">Emergency Responder Locator</string>
+    <string-array name="responder_unit_types">
+        <item>Medical</item>
+        <item>Fire</item>
+        <item>Police</item>
+        <item>Barangay tanod</item>
+    </string-array>
+    <string-array name="emergency_categories">
+        <item>Medical</item>
+        <item>Fire</item>
+        <item>Police</item>
+        <item>Power outage</item>
+        <item>Other</item>
+    </string-array>
+    <string-array name="emergency_priorities">
+        <item>Normal priority</item>
+        <item>High priority</item>
+    </string-array>
+</resources>
