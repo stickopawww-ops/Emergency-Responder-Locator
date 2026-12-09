@@ -19,6 +19,5 @@ public interface IncidentRepository extends JpaRepository<Incident, Long> {
     long countByStatusIn(List<String> statuses);
     long countByStatus(String status);
 
-    /** True if the responder has another incident in this status besides the given one. */
-    boolean existsByAssignedResponder_IdAndStatusAndIdNot(Long responderId, String status, Long id);
+    boolean existsByAssignedResponder_IdAndStatusInAndIdNot(Long responderId, List<String> statuses, Long id);
 }

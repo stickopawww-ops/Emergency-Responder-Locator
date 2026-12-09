@@ -248,17 +248,13 @@ class ApiController {
     @PostMapping("/incidents")
     @Transactional
     ResponseEntity<Map<String, Object>> createIncident(@Valid @RequestBody IncidentRequest body) {
-        try {
-            UUID.fromString(body.clientId());
-        } catch (IllegalArgumentException exception) {
-            throw badRequest("A valid client ID is required.");
-        }
+        String clientId = canonicalClientId(body.clientId());
         validateCoordinates(body.latitude(), body.longitude());
         String priority = body.priority() == null ? "NORMAL" : body.priority().toUpperCase();
         if (!Set.of("NORMAL", "HIGH").contains(priority))
             throw badRequest("Priority must be NORMAL or HIGH.");
         Incident incident = new Incident();
-        incident.clientId = body.clientId();
+        incident.clientId = clientId;
         incident.category = body.category().trim();
         incident.description = clean(body.description());
         incident.requesterPhone = body.requesterPhone() == null || body.requesterPhone().isBlank()
@@ -274,12 +270,8 @@ class ApiController {
     @GetMapping("/incidents/by-client/{clientId}")
     @Transactional(readOnly = true)
     List<Map<String, Object>> clientIncidents(@PathVariable String clientId) {
-        try {
-            UUID.fromString(clientId);
-        } catch (IllegalArgumentException exception) {
-            throw badRequest("A valid client ID is required.");
-        }
-        return incidents.findByClientIdOrderByCreatedAtDesc(clientId).stream().map(this::incidentView).toList();
+        String canonicalId = canonicalClientId(clientId);
+        return incidents.findByClientIdOrderByCreatedAtDesc(canonicalId).stream().map(this::incidentView).toList();
     }
 
     @GetMapping("/responder/me")
@@ -305,6 +297,64 @@ class ApiController {
                 .stream().map(this::incidentView).toList();
     }
 
+    @PostMapping("/responder/incidents/{id}/accept")
+    @Transactional
+    Map<String, Object> acceptResponderIncident(HttpServletRequest request, @PathVariable Long id) {
+        Responder responder = requireApprovedResponder(request);
+        Incident incident = incidents.findById(id).orElseThrow(() -> notFound("Incident not found."));
+        if (incident.assignedResponder == null || !incident.assignedResponder.id.equals(responder.id)) {
+            throw forbidden("This incident is not assigned to your unit.");
+        }
+        if (!"ASSIGNED".equals(incident.status)) {
+            throw conflict("Only assigned incidents can be accepted.");
+        }
+        incident.status = "ACCEPTED";
+        incident.updatedAt = Instant.now();
+        return incidentView(incident);
+    }
+
+    @PostMapping("/responder/incidents/{id}/decline")
+    @Transactional
+    Map<String, Object> declineResponderIncident(HttpServletRequest request, @PathVariable Long id) {
+        Responder responder = requireApprovedResponder(request);
+        Incident incident = incidents.findById(id).orElseThrow(() -> notFound("Incident not found."));
+        if (incident.assignedResponder == null || !incident.assignedResponder.id.equals(responder.id)) {
+            throw forbidden("This incident is not assigned to your unit.");
+        }
+        if (!"ASSIGNED".equals(incident.status)) {
+            throw conflict("Only assigned incidents can be declined.");
+        }
+        incident.status = "OPEN";
+        incident.assignedResponder = null;
+        incident.updatedAt = Instant.now();
+        releaseResponderIfNoActiveIncidents(responder, incident.id);
+        return incidentView(incident);
+    }
+
+    @PatchMapping("/responder/incidents/{id}/status")
+    @Transactional
+    Map<String, Object> updateResponderIncidentStatus(
+            HttpServletRequest request, @PathVariable Long id, @Valid @RequestBody StatusRequest body) {
+        Responder responder = requireApprovedResponder(request);
+        Incident incident = incidents.findById(id).orElseThrow(() -> notFound("Incident not found."));
+        if (incident.assignedResponder == null || !incident.assignedResponder.id.equals(responder.id)) {
+            throw forbidden("This incident is not assigned to your unit.");
+        }
+        String nextStatus = body.status().toUpperCase();
+        if (!Set.of("EN_ROUTE", "ON_SCENE", "RESOLVED").contains(nextStatus)) {
+            throw badRequest("Responder incident status must be EN_ROUTE, ON_SCENE, or RESOLVED.");
+        }
+        if (!IncidentStatusTransitions.canResponderTransition(incident.status, nextStatus)) {
+            throw conflict("Incident status cannot transition from " + incident.status + " to " + nextStatus + ".");
+        }
+        incident.status = nextStatus;
+        incident.updatedAt = Instant.now();
+        if ("RESOLVED".equals(nextStatus)) {
+            releaseResponderIfNoActiveIncidents(responder, incident.id);
+        }
+        return incidentView(incident);
+    }
+
     @PatchMapping("/responder/incidents/{id}/resolve")
     @Transactional
     Map<String, Object> resolveResponderIncident(HttpServletRequest request, @PathVariable Long id) {
@@ -313,11 +363,12 @@ class ApiController {
         if (incident.assignedResponder == null || !incident.assignedResponder.id.equals(responder.id)) {
             throw forbidden("This incident is not assigned to your unit.");
         }
-        if ("CANCELLED".equals(incident.status))
-            throw conflict("Cancelled incidents cannot be resolved.");
+        if (!"ASSIGNED".equals(incident.status)) {
+            throw conflict("Only assigned incidents can be resolved through this legacy endpoint.");
+        }
         incident.status = "RESOLVED";
         incident.updatedAt = Instant.now();
-        responder.availability = "AVAILABLE";
+        releaseResponderIfNoActiveIncidents(responder, incident.id);
         return incidentView(incident);
     }
 
@@ -359,10 +410,10 @@ class ApiController {
             if (!"AVAILABLE".equals(responder.availability))
                 throw conflict("That responder is not available.");
         } else {
-            responder = responders.findByActiveTrueOrderByIdAsc().stream()
+            List<Responder> approvedResponders = responders.findByActiveTrueOrderByIdAsc().stream()
                     .filter(r -> "APPROVED".equals(r.approvalStatus))
-                    .filter(r -> "AVAILABLE".equals(r.availability))
-                    .findFirst().orElseThrow(() -> conflict("No responders are currently available."));
+                    .toList();
+            responder = ResponderAssignment.chooseAvailable(approvedResponders, incident.category);
         }
         incident.assignedResponder = responder;
         incident.status = "ASSIGNED";
@@ -379,13 +430,21 @@ class ApiController {
         AdminUser admin = requireAdmin(request);
         Incident incident = incidents.findById(id).orElseThrow(() -> notFound("Incident not found."));
         String status = body.status().toUpperCase();
-        if (!Set.of("OPEN", "ASSIGNED", "RESOLVED", "CANCELLED").contains(status)) {
+        if (!Set.of("OPEN", "RESOLVED", "CANCELLED").contains(status)) {
             throw badRequest("Unsupported incident status.");
+        }
+        if (!IncidentStatusTransitions.canAdminTransition(incident.status, status)) {
+            throw conflict("Incident status cannot transition from " + incident.status + " to " + status + ".");
         }
         incident.status = status;
         incident.updatedAt = Instant.now();
-        if (("RESOLVED".equals(status) || "CANCELLED".equals(status)) && incident.assignedResponder != null) {
-            incident.assignedResponder.availability = "AVAILABLE";
+        if ("OPEN".equals(status) && incident.assignedResponder != null) {
+            Responder responder = incident.assignedResponder;
+            incident.assignedResponder = null;
+            releaseResponderIfNoActiveIncidents(responder, incident.id);
+        } else if (("RESOLVED".equals(status) || "CANCELLED".equals(status))
+                && incident.assignedResponder != null) {
+            releaseResponderIfNoActiveIncidents(incident.assignedResponder, incident.id);
         }
         recordAudit(admin, "UPDATE_INCIDENT_STATUS_" + status, "INCIDENT", incident.id);
         return incidentView(incident);
@@ -602,6 +661,27 @@ class ApiController {
     private void revokeSessions(String role, Long subjectId) {
         sessions.findByRoleAndSubjectIdAndRevokedAtIsNull(role, subjectId)
                 .forEach(session -> session.revokedAt = Instant.now());
+    }
+
+    private void releaseResponderIfNoActiveIncidents(Responder responder, Long excludedIncidentId) {
+        boolean hasOtherActiveIncident = incidents.existsByAssignedResponder_IdAndStatusInAndIdNot(
+                responder.id, IncidentStatusTransitions.activeStatuses(), excludedIncidentId);
+        if (!hasOtherActiveIncident && "BUSY".equals(responder.availability)) {
+            responder.availability = "AVAILABLE";
+        }
+    }
+
+    static String canonicalClientId(String clientId) {
+        UUID parsed;
+        try {
+            parsed = UUID.fromString(clientId);
+        } catch (IllegalArgumentException | NullPointerException exception) {
+            throw badRequest("A valid version 4 client ID is required.");
+        }
+        if (parsed.version() != 4 || !parsed.toString().equalsIgnoreCase(clientId)) {
+            throw badRequest("A valid version 4 client ID is required.");
+        }
+        return parsed.toString();
     }
 
     private void recordAudit(AdminUser admin, String action, String entityType, Long entityId) {

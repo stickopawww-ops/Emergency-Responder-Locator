@@ -24,24 +24,27 @@ Base URL: `http://localhost:8080`. JSON is used unless noted. Authenticated requ
 - `POST /api/auth/responders/password-reset/complete` — body `{ "resetToken", "newPassword" }`; updates the password; returns `204`.
 - `GET /api/responder/me` — authenticated responder profile and approval/availability status.
 - `PATCH /api/responder/availability` — body `{ "availability": "AVAILABLE|BUSY|BREAK|OFF_DUTY" }`.
-- `GET /api/responder/incidents` — incident history assigned to the responder.
-- `PATCH /api/responder/incidents/{id}/resolve` — resolves an incident assigned to the responder (`403` if it belongs to another unit, `409` if it is not currently `ASSIGNED`).
+- `GET /api/responder/incidents` — incidents assigned to the responder, newest first.
+- `POST /api/responder/incidents/{id}/accept` — accepts an assigned incident (`409` unless its status is `ASSIGNED`).
+- `POST /api/responder/incidents/{id}/decline` — returns an assigned incident to `OPEN` and releases it from the responder (`409` unless its status is `ASSIGNED`).
+- `PATCH /api/responder/incidents/{id}/status` — body `{ "status": "EN_ROUTE|ON_SCENE|RESOLVED" }`; only `ACCEPTED → EN_ROUTE → ON_SCENE → RESOLVED` is accepted. Invalid or skipped transitions return `409`.
+- `PATCH /api/responder/incidents/{id}/resolve` — legacy compatibility route; resolves only `ASSIGNED` incidents. New clients should use the ordered status route.
 - `POST /api/responder/logout` — revokes the current session; returns `204`.
 
 ## Responder directory and incidents
 
-- `GET /api/responders?type=Fire&availability=AVAILABLE&latitude=10.3&longitude=123.9` — public directory; all query values are optional. Distance is omitted if coordinates are not available.
+- `GET /api/responders?type=Fire&availability=AVAILABLE&latitude=10.3&longitude=123.9` — public directory of approved, active, non-off-duty units; all query values are optional. Latitude/longitude are validated but distance and responder coordinates are not yet returned; those fields depend on live-location support.
 - `POST /api/incidents` — records a citizen request. Body: `{ "clientId": "<UUID v4>", "category": "Police", "description": "...", "requesterPhone": "+639...", "priority": "NORMAL|HIGH", "latitude": 10.3, "longitude": 123.9 }`. `requesterPhone`, `priority`, and coordinates are optional because the current citizen UI does not collect them. Returns `201` with the persisted incident. This records a request only; it does not place calls or notify dispatch.
 - `GET /api/incidents/by-client/{clientId}` — history for the browser's client UUID.
 
-`clientId` must be a canonical version 4 UUID (`crypto.randomUUID()` produces one); anything else, including short forms such as `1-1-1-1-1`, gets `400`. IDs are stored lower-case, so upper- and lower-case spellings are the same history.
+`clientId` must be a canonical version 4 UUID (`crypto.randomUUID()` produces one); other UUID versions and non-canonical spellings such as `1-1-1-1-1` get `400`. IDs are stored lower-case, so upper- and lower-case spellings are the same history.
 
 ## Admin operations
 
 - `GET /api/admin/dashboard` — counts of active/unassigned incidents, available responders, pending approvals, and total responders.
 - `GET /api/admin/incidents` — incident history.
-- `POST /api/admin/incidents/{id}/assign` — body `{ "responderId": 123 }`; only `OPEN` incidents can be assigned. If `responderId` is omitted/null, the first available unit **of the incident's category** is chosen (a `Medical` incident goes to a `Medical` unit). When the system has units of that type but none is free, the answer is `409` rather than a unit of the wrong type; categories with no matching unit type (for example `Power outage`) take the first available unit. `409` if nobody is available.
-- `PATCH /api/admin/incidents/{id}/status` — body `{ "status": "OPEN|RESOLVED|CANCELLED" }`. Allowed changes: `OPEN → CANCELLED`; `ASSIGNED → OPEN | RESOLVED | CANCELLED`. `RESOLVED` and `CANCELLED` are final. Anything else is `409`; `ASSIGNED` can only be set through the assign endpoint (`400`). When an assigned incident ends or goes back to `OPEN`, its unit is set back to `AVAILABLE` only if it is still `BUSY` and has no other assigned incident.
+- `POST /api/admin/incidents/{id}/assign` — body `{ "responderId": 123 }`; only `OPEN` incidents can be assigned. If `responderId` is omitted/null, an available unit matching the incident category is preferred. If matching units exist but none is available, the answer is `409`; categories with no matching unit type take the first available unit. `409` if nobody is available.
+- `PATCH /api/admin/incidents/{id}/status` — body `{ "status": "OPEN|RESOLVED|CANCELLED" }`. Allowed changes: `OPEN → CANCELLED`; `ASSIGNED → OPEN | RESOLVED | CANCELLED`; `ACCEPTED|EN_ROUTE|ON_SCENE → RESOLVED|CANCELLED`. `RESOLVED` and `CANCELLED` are final. Anything else is `409`; `ASSIGNED` can only be set through the assign endpoint (`400`). When an assigned incident ends or goes back to `OPEN`, its unit is set back to `AVAILABLE` only if it is still `BUSY` and has no other active incident.
 - `GET /api/admin/responders` — responder accounts/units.
 - `POST /api/admin/responders` — adds a responder unit; body `{ "fullName", "phone", "unitType", "unitName", "baseStation", "availability" }`. `phone` is optional for manually managed units (the current admin screen does not collect it).
 - `GET /api/admin/approvals` — pending registrations.
