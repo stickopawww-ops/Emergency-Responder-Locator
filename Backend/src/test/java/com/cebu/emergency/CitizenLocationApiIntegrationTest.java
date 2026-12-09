@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
     "app.dev-responder.phone=+639991112222",
     "app.dev-responder.password=ResponderDemo2026!"
 })
+@SuppressWarnings("null")
 class CitizenLocationApiIntegrationTest {
     private static final String SHARING_SESSION_ID = "70edc73a-55ea-4e31-bd99-2d60ba6358fe";
     private static final String RECORD_ID = "824dc970-8a4e-4d34-a66f-c183f59bcb67";

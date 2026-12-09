@@ -14,6 +14,17 @@
     }
   }
 
+  function loadMapLayerConfig() {
+    if (window.GINATILAN_MAP_CONFIG) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "/map-layer-config.js";
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("Map layer configuration could not be loaded."));
+      document.head.append(script);
+    });
+  }
+
   function connectEmergencyAlerts() {
     if (!sessionStorage.getItem("responderAuthToken")) return;
     if (!document.querySelector('link[data-emergency-alerts-style]')) {
@@ -129,7 +140,10 @@
         if (!profile.active || profile.approvalStatus !== "APPROVED") throw error;
       }
 
-      if (window.ResponderTracking) await window.ResponderTracking.mount(profile);
+      if (window.ResponderTracking) {
+        await loadMapLayerConfig();
+        await window.ResponderTracking.mount(profile);
+      }
       let incidents = [];
       try {
         incidents = await window.EmergencyApi.request("/api/responder/incidents");

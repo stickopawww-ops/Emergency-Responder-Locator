@@ -12,8 +12,11 @@
   const OUTBOX_DB_NAME = "emergency-alert-outbox";
   const OUTBOX_DB_VERSION = 1;
   const OUTBOX_STORE_NAME = "alerts";
+  const OUTBOX_RETRY_MAX_MS = 5 * 60 * 1000;
   let outboxDatabasePromise;
   let flushingOutbox = false;
+  let outboxRetryCount = 0;
+  let outboxRetryTimer;
 
   function createUuid() {
     if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -174,7 +177,10 @@
 
   async function flushOutbox() {
     if (flushingOutbox || !navigator.onLine || !("indexedDB" in window)) return;
+    window.clearTimeout(outboxRetryTimer);
+    outboxRetryTimer = undefined;
     flushingOutbox = true;
+    let retryableFailure = false;
     try {
       const queuedIncidents = await getQueuedIncidents();
       for (const queued of queuedIncidents) {
@@ -185,11 +191,14 @@
             body: queued.payload
           });
           await removeQueuedIncident(queued.requestId);
+          outboxRetryCount = 0;
           window.dispatchEvent(new CustomEvent("emergency-alert-delivered", {
             detail: { requestId: queued.requestId, incident }
           }));
         } catch (error) {
-          if (error.code !== "NETWORK_UNAVAILABLE") {
+          if (error.code === "NETWORK_UNAVAILABLE" || error.status >= 500) {
+            retryableFailure = true;
+          } else {
             console.error(`Saved emergency alert ${queued.requestId} was not delivered:`, error);
           }
           break;
@@ -200,6 +209,11 @@
     } finally {
       flushingOutbox = false;
       void refreshOutboxNotice();
+      if (retryableFailure && navigator.onLine) {
+        outboxRetryCount += 1;
+        const delay = Math.min(OUTBOX_RETRY_MAX_MS, 1000 * (2 ** Math.min(outboxRetryCount - 1, 8)));
+        outboxRetryTimer = window.setTimeout(flushOutbox, delay);
+      }
     }
   }
 

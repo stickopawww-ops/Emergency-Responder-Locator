@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
+@SuppressWarnings("null")
 class CitizenLocationService {
     private static final Duration SESSION_LIFETIME = Duration.ofDays(30);
     private static final int MAX_BATCH_SIZE = 50;

@@ -18,6 +18,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.boot.ApplicationRunner;
 
 @Configuration
+@SuppressWarnings("null")
 class BackendConfiguration {
     @Bean
     PasswordEncoder passwordEncoder() {

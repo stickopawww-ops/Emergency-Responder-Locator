@@ -16,6 +16,7 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 @Component
+@SuppressWarnings("null")
 class EmergencyAlertWebSocketHandler extends TextWebSocketHandler {
     private static final Logger logger = LoggerFactory.getLogger(EmergencyAlertWebSocketHandler.class);
     private static final List<String> ACTIVE_STATUSES = List.of("OPEN", "ASSIGNED");
@@ -135,6 +136,12 @@ class EmergencyAlertWebSocketHandler extends TextWebSocketHandler {
         }
     }
 
+    void handleResponderLocationEvent(ResponderLocationEvent event) {
+        connections.values().stream()
+            .filter(connection -> "ADMIN".equals(connection.role()))
+            .forEach(connection -> sendLocation(connection, event.location()));
+    }
+
     private void sendToRole(
         String role,
         Long subjectId,
@@ -157,6 +164,21 @@ class EmergencyAlertWebSocketHandler extends TextWebSocketHandler {
             return;
         }
         send(session, Map.of("type", messageType, "incident", incident));
+    }
+
+    private void sendLocation(DashboardConnection connection, Map<String, Object> location) {
+        WebSocketSession session = connection.session();
+        if (!session.isOpen()) {
+            connections.remove(session.getId());
+            return;
+        }
+        boolean validSession = sessions.findByTokenHashAndRevokedAtIsNullAndExpiresAtAfter(
+            connection.tokenHash(), Instant.now()).isPresent();
+        if (!validSession || !authorizedAccount(connection.role(), connection.subjectId())) {
+            closeSession(session, CloseStatus.POLICY_VIOLATION);
+            return;
+        }
+        send(session, Map.of("type", "responder-location", "location", location));
     }
 
     private void send(WebSocketSession session, Map<String, Object> message) {

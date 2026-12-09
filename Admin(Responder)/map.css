@@ -138,7 +138,7 @@ body {
 .map-box .leaflet-container {
     width: 100%;
     height: 100%;
-    background: #f3f1e9;
+    background: #17212b;
     font-family: Arial, sans-serif;
 }
 
@@ -216,6 +216,41 @@ body {
     color: #292944;
     font-size: 10px;
     line-height: 1.25;
+}
+
+.map-connectivity-status {
+    position: absolute;
+    z-index: 1000;
+    top: 5px;
+    left: 36px;
+    margin: 0;
+    padding: 4px 7px;
+    border-radius: 5px;
+    background: #ffffffed;
+    color: #14532d;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.map-connectivity-status[data-online="false"] {
+    background: #7f1d1d;
+    color: #ffffff;
+}
+
+.map-offline-control button {
+    min-height: 28px;
+    padding: 0 7px;
+    border: 0;
+    background: #ffffff;
+    color: #14124f;
+    font-size: 9px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.map-offline-control button:disabled {
+    color: #77758c;
+    cursor: wait;
 }
 
 .sea-left {
@@ -325,6 +360,13 @@ body {
     font-size: 11px;
     color: #555;
     margin-top: 8px;
+}
+
+.imagery-info {
+    margin-top: 5px;
+    color: #666;
+    font-size: 10px;
+    line-height: 1.35;
 }
 
 .legend {

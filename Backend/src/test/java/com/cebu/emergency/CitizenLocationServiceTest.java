@@ -22,6 +22,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class CitizenLocationServiceTest {
     private static final String SESSION_ID = "70edc73a-55ea-4e31-bd99-2d60ba6358fe";
     private static final String RECORD_ID = "824dc970-8a4e-4d34-a66f-c183f59bcb67";

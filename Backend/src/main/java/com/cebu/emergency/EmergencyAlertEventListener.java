@@ -16,4 +16,9 @@ class EmergencyAlertEventListener {
     void onIncidentChange(IncidentAlertEvent event) {
         handler.handleIncidentEvent(event);
     }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void onResponderLocation(ResponderLocationEvent event) {
+        handler.handleResponderLocationEvent(event);
+    }
 }

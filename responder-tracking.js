@@ -14,6 +14,7 @@
   let panel;
   let watchId;
   let active = false;
+  let gpsAvailable = false;
   let starting = false;
   let writingPosition = false;
   let syncing = false;
@@ -29,6 +30,7 @@
   let coordinateElement;
   let trackingStatusElement;
   let networkStatusElement;
+  let gpsStatusElement;
   let pendingElement;
   let lastSyncElement;
   let intervalSelect;
@@ -138,6 +140,10 @@
       trackingStatusElement.textContent = active ? "Tracking active" : "Tracking stopped";
       trackingStatusElement.dataset.active = String(active);
     }
+    if (gpsStatusElement) {
+      gpsStatusElement.textContent = gpsAvailable ? "GPS ACTIVE" : "GPS UNAVAILABLE";
+      gpsStatusElement.dataset.gps = String(gpsAvailable);
+    }
     if (syncButton) syncButton.disabled = syncing || !approved || authorizationBlocked;
   }
 
@@ -164,9 +170,17 @@
       const pendingCount = records.filter((record) => record.syncStatus !== "synced").length;
       if (pendingElement) pendingElement.textContent = String(pendingCount);
       if (networkStatusElement) {
-        const online = navigator.onLine && transportAvailable;
-        networkStatusElement.textContent = online ? "Online" : "Offline / connection unavailable";
-        networkStatusElement.dataset.online = String(online);
+        const online = navigator.onLine;
+        networkStatusElement.textContent = !online
+          ? "OFFLINE"
+          : syncing
+            ? "SYNCING"
+            : !transportAvailable
+              ? "CONNECTING"
+              : pendingCount === 0 && localStorage.getItem(storageKey("last-sync"))
+                ? "SYNC COMPLETE"
+                : "ONLINE";
+        networkStatusElement.dataset.online = String(online && transportAvailable);
       }
       if (lastSyncElement) {
         const lastSync = localStorage.getItem(storageKey("last-sync"));
@@ -226,6 +240,8 @@
   }
 
   function showPositionError(error) {
+    gpsAvailable = false;
+    updateControls();
     if (!error) {
       setStatus("The GPS could not determine your location.", "error");
     } else if (error.code === error.PERMISSION_DENIED) {
@@ -253,10 +269,14 @@
       return;
     }
     if (accuracy > ACCURACY_LIMIT_METERS || accuracy < 0) {
+      gpsAvailable = false;
+      updateControls();
       setStatus(`GPS accuracy is ±${Math.round(accuracy)} m; waiting for a reading within 50 m.`, "warning");
       return;
     }
 
+    gpsAvailable = true;
+    updateControls();
     const timestamp = Number.isFinite(position.timestamp) && position.timestamp > 0
       ? position.timestamp
       : Date.now();
@@ -277,6 +297,7 @@
     try {
       const record = {
         clientId: createClientId(),
+        deviceId: getDeviceId(),
         workerId: Number(workerId),
         latitude,
         longitude,
@@ -316,6 +337,15 @@
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   }
 
+  function getDeviceId() {
+    let id = localStorage.getItem("responderTrackingDeviceId");
+    if (!id) {
+      id = createClientId();
+      localStorage.setItem("responderTrackingDeviceId", id);
+    }
+    return id;
+  }
+
   async function startTracking() {
     if (active || starting) return;
     if (!consentAccepted()) {
@@ -347,6 +377,7 @@
         lastRecordedAt = Date.parse(mostRecent.timestamp);
       }
       active = true;
+      gpsAvailable = false;
       localStorage.setItem(storageKey("active"), "true");
       watchId = navigator.geolocation.watchPosition(
         (position) => { void handlePosition(position); },
@@ -369,6 +400,7 @@
     if (watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
     watchId = undefined;
     active = false;
+    gpsAvailable = false;
     localStorage.removeItem(storageKey("active"));
     setStatus(message || "Tracking stopped. Saved records remain available for syncing.", "info");
     updateControls();
@@ -474,13 +506,37 @@
     if (!mapElement || !window.L) return;
 
     map = L.map(mapElement, { scrollWheelZoom: false }).setView([9.5699, 123.3124], 11);
-    L.tileLayer("/Citizen/map-data/tiles/{z}/{x}/{y}.svg", {
+    const config = window.GINATILAN_MAP_CONFIG;
+    const openStreetMapLayer = L.tileLayer(config.openStreetMapTileUrl, {
+      minZoom: 10,
+      maxZoom: 18,
+      maxNativeZoom: 19,
+      crossOrigin: true,
+      attribution: config.openStreetMapAttribution
+    });
+    const offlineStreetLayer = L.tileLayer(config.offlineStreetTileUrl, {
       minZoom: 9,
-      maxZoom: 16,
-      attribution:
-        '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · ' +
-        '<a href="https://github.com/bendlikeabamboo/barangay-boundaries-repository">NAMRIA/PSA boundaries</a>'
-    }).addTo(map);
+      maxZoom: 18,
+      maxNativeZoom: 16,
+      attribution: config.offlineStreetAttribution
+    });
+    let activeBaseLayer = null;
+    const selectBasemap = () => {
+      const nextLayer = navigator.onLine ? openStreetMapLayer : offlineStreetLayer;
+      if (activeBaseLayer && map.hasLayer(activeBaseLayer)) map.removeLayer(activeBaseLayer);
+      activeBaseLayer = nextLayer;
+      nextLayer.addTo(map);
+    };
+    openStreetMapLayer.on("tileerror", () => {
+      if (navigator.onLine && activeBaseLayer === openStreetMapLayer) {
+        map.removeLayer(openStreetMapLayer);
+        activeBaseLayer = offlineStreetLayer;
+        offlineStreetLayer.addTo(map);
+      }
+    });
+    window.addEventListener("online", selectBasemap);
+    window.addEventListener("offline", selectBasemap);
+    selectBasemap();
     const centerControl = L.control({ position: "topright" });
     centerControl.onAdd = () => {
       const container = L.DomUtil.create("div", "leaflet-bar tracking-center-control");
@@ -560,9 +616,10 @@
             <p id="trackingStatus" data-active="false">Tracking stopped</p>
           </div>
           <span id="trackingNetwork" data-online="false">Checking connection</span>
+          <span id="trackingGpsStatus" data-gps="false">GPS UNAVAILABLE</span>
         </div>
         <div id="trackingConsent" class="tracking-consent">
-          <p>With your consent, this device records your location, accuracy, speed, heading, and time. Authorized dispatch admins can view these records. Server records are kept for up to the configured retention period (30 days by default); synced local copies are removed after 30 days, while unsynced records stay on this device until they sync. Stop tracking any time; stopping does not delete records already saved.</p>
+          <p>With your consent, this device records your location, accuracy, speed, heading, and time, with a device ID for reliable local tracking. Authorized dispatch admins can view synced records. Server records are kept for up to the configured retention period (30 days by default); synced local copies are removed after 30 days, while unsynced records stay on this device until they sync. Stop tracking any time; stopping does not delete records already saved.</p>
           <button type="button" id="trackingConsentStart" class="btn">I consent &amp; Start Tracking</button>
         </div>
         <button type="button" id="trackingStart" class="btn" hidden>Start Tracking</button>
@@ -590,6 +647,7 @@
     coordinateElement = panel.querySelector("#trackingCoordinates");
     trackingStatusElement = panel.querySelector("#trackingStatus");
     networkStatusElement = panel.querySelector("#trackingNetwork");
+    gpsStatusElement = panel.querySelector("#trackingGpsStatus");
     pendingElement = panel.querySelector("#trackingPending");
     lastSyncElement = panel.querySelector("#trackingLastSync");
     intervalSelect = panel.querySelector("#trackingInterval");
@@ -638,6 +696,7 @@
     if (watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(watchId);
     watchId = undefined;
     active = false;
+    gpsAvailable = false;
     localStorage.removeItem(storageKey("active"));
     setStatus("Tracking stopped because you signed out. Saved records stay on this device.", "info");
     updateControls();

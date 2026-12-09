@@ -1,6 +1,7 @@
 package com.cebu.emergency;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -11,11 +12,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,6 +27,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
+@SuppressWarnings("null")
 class WorkerGpsApiTest {
     @Mock private ResponderRepository responders;
     @Mock private IncidentRepository incidents;
@@ -139,6 +141,37 @@ class WorkerGpsApiTest {
         assertEquals(location.clientId(), firstRecord.get("clientId"));
         assertEquals(2.4, firstRecord.get("speed"));
         assertEquals(180.0, firstRecord.get("heading"));
+    }
+
+    @Test
+    void publishesLatestAcceptedLocationForLiveAdminTracking() {
+        Responder worker = approvedResponder(42L);
+        worker.fullName = "Responder Name";
+        worker.unitName = "Ginatilan Ambulance";
+        worker.unitType = "Ambulance";
+        authenticate("RESPONDER", 42L);
+        when(responders.findById(42L)).thenReturn(Optional.of(worker));
+        when(workerGpsRecords.findAllByClientIdIn(anyCollection())).thenReturn(List.of());
+        when(workerGpsRecords.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        WorkerGpsRecord latest = new WorkerGpsRecord();
+        latest.workerId = 42L;
+        latest.latitude = 9.5699;
+        latest.longitude = 123.3124;
+        latest.accuracy = 8.5;
+        latest.timestamp = Instant.now();
+        when(workerGpsRecords.findFirstByWorkerIdOrderByTimestampDescIdDesc(42L))
+            .thenReturn(Optional.of(latest));
+
+        controller.receiveTrackingLocations(authenticatedRequest(),
+            new ApiController.TrackingBatchRequest(List.of(trackingRecord(
+                "d74b9ed4-ece7-4b13-9065-8a77c887b806", 42L, 9.5699, 123.3124, 8.5, null, null))));
+
+        ArgumentCaptor<Object> event = ArgumentCaptor.forClass(Object.class);
+        verify(eventPublisher).publishEvent(event.capture());
+        ResponderLocationEvent locationEvent =
+            assertInstanceOf(ResponderLocationEvent.class, event.getValue());
+        assertEquals(42L, locationEvent.location().get("workerId"));
+        assertEquals("Ginatilan Ambulance", locationEvent.location().get("unitName"));
     }
 
     @Test

@@ -9,6 +9,7 @@ import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 
 @Configuration
 @EnableWebSocket
+@SuppressWarnings("null")
 class EmergencyAlertWebSocketConfig implements WebSocketConfigurer {
     private final EmergencyAlertWebSocketHandler handler;
     private final String allowedOrigins;

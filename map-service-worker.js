@@ -1,6 +1,6 @@
 importScripts("/map-layer-config.js");
 
-const CACHE_NAME = "ginatilan-offline-map-v12";
+const CACHE_NAME = "ginatilan-offline-map-v14";
 const SATELLITE_CACHE_NAME = "ginatilan-satellite-tiles-v1";
 const TILE_METADATA_DB_NAME = "ginatilan-satellite-cache";
 const TILE_METADATA_DB_VERSION = 1;
@@ -322,20 +322,9 @@ async function notifySatelliteUnavailable() {
   }));
 }
 
-async function handleSatelliteTile(request, coordinates) {
-  const withinBounds = tileIntersectsGinatilan(coordinates);
-  const cache = await caches.open(SATELLITE_CACHE_NAME);
-  if (withinBounds) {
-    const cached = await cache.match(request);
-    if (cached) {
-      await updateTileLastAccess(request.url);
-      return cached;
-    }
-  }
-
-  let response;
+async function handleSatelliteTile(request) {
   try {
-    response = await fetch(request);
+    return await fetch(request);
   } catch (error) {
     await notifySatelliteUnavailable();
     return new Response("", {
@@ -346,15 +335,6 @@ async function handleSatelliteTile(request, coordinates) {
       }
     });
   }
-
-  if (withinBounds) {
-    try {
-      await cacheSatelliteResponse(cache, request, response.clone());
-    } catch (error) {
-      console.error("Satellite imagery loaded but could not be cached:", error);
-    }
-  }
-  return response;
 }
 
 self.addEventListener("install", (event) => {
@@ -379,7 +359,36 @@ self.addEventListener("activate", (event) => {
     await Promise.all(cacheNames
       .filter((name) => name.startsWith("ginatilan-offline-map-") && name !== CACHE_NAME)
       .map((name) => caches.delete(name)));
+    await caches.delete(SATELLITE_CACHE_NAME);
     await self.clients.claim();
+  })());
+});
+
+self.addEventListener("message", (event) => {
+  if (!event.data || event.data.type !== "PREPARE_OFFLINE_MAP") return;
+  event.waitUntil((async () => {
+    try {
+      const cache = await caches.open(CACHE_NAME);
+      const manifestResponse = await cache.match("/Citizen/map-data/tile-manifest.json");
+      if (!manifestResponse) {
+        throw new Error("Offline map tile manifest is unavailable.");
+      }
+      const manifest = await manifestResponse.json();
+      const missingPaths = [];
+      for (const tilePath of manifest.tilePaths) {
+        if (!(await cache.match(tilePath))) missingPaths.push(tilePath);
+      }
+      for (let index = 0; index < missingPaths.length; index += 25) {
+        await cache.addAll(missingPaths.slice(index, index + 25));
+      }
+      event.source.postMessage({ type: "OFFLINE_MAP_PREPARED" });
+    } catch (error) {
+      console.error("Offline map preparation failed:", error);
+      event.source.postMessage({
+        type: "OFFLINE_MAP_PREPARATION_FAILED",
+        message: "Map tiles could not be prepared. Check available device storage and try again."
+      });
+    }
   })());
 });
 
@@ -388,7 +397,7 @@ self.addEventListener("fetch", (event) => {
   const requestUrl = new URL(event.request.url);
   const satelliteCoordinates = parseSatelliteTile(requestUrl.href);
   if (satelliteCoordinates) {
-    event.respondWith(handleSatelliteTile(event.request, satelliteCoordinates));
+    event.respondWith(handleSatelliteTile(event.request));
     return;
   }
   if (requestUrl.origin !== self.location.origin) return;

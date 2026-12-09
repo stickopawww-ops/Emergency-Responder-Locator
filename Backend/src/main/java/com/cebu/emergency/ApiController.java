@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api")
+@SuppressWarnings("null")
 class ApiController {
     private final ResponderRepository responders;
     private final IncidentRepository incidents;
@@ -447,6 +448,15 @@ class ApiController {
                 return record;
             }).toList();
         List<WorkerGpsRecord> saved = records.isEmpty() ? List.of() : workerGpsRecords.saveAll(records);
+        if (!saved.isEmpty()) {
+            workerGpsRecords.findFirstByWorkerIdOrderByTimestampDescIdDesc(responder.id).ifPresent(latest -> {
+                Map<String, Object> location = workerGpsRecordView(latest);
+                location.put("workerName", responder.fullName);
+                location.put("unitName", responder.unitName);
+                location.put("unitType", responder.unitType);
+                eventPublisher.publishEvent(new ResponderLocationEvent(location));
+            });
+        }
         int duplicateCount = body.records().size() - saved.size();
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("workerId", responder.id);
@@ -943,9 +953,14 @@ class ApiController {
 
     static void validateCoordinates(Double latitude, Double longitude) {
         if ((latitude == null) != (longitude == null)) throw badRequest("Latitude and longitude must be provided together.");
-        if (latitude != null && (!Double.isFinite(latitude) || !Double.isFinite(longitude)
-            || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180)) {
-            throw badRequest("Coordinates are outside the valid range.");
+        if (latitude != null && longitude != null) {
+            double latitudeValue = latitude.doubleValue();
+            double longitudeValue = longitude.doubleValue();
+            if (!Double.isFinite(latitudeValue) || !Double.isFinite(longitudeValue)
+                || latitudeValue < -90 || latitudeValue > 90
+                || longitudeValue < -180 || longitudeValue > 180) {
+                throw badRequest("Coordinates are outside the valid range.");
+            }
         }
     }
 

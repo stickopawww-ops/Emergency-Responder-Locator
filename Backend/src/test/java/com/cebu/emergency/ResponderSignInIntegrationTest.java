@@ -28,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
     "app.dev-responder.phone=+639991112222",
     "app.dev-responder.password=ResponderDemo2026!"
 })
+@SuppressWarnings("null")
 class ResponderSignInIntegrationTest {
     @Autowired
     private MockMvc mockMvc;

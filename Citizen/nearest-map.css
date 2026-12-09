@@ -1,7 +1,7 @@
 .map-container .leaflet-container {
   width: 100%;
   height: 100%;
-  background: #f3f1e9;
+  background: #17212b;
   font-family: Arial, sans-serif;
 }
 
@@ -179,6 +179,7 @@
   min-height: 28px;
   padding: 0 7px;
   border: 0;
+  border-bottom: 1px solid #e6e3f0;
   background: #ffffff;
   color: #14124f;
   font-size: 9px;
@@ -186,9 +187,29 @@
   cursor: pointer;
 }
 
+.map-center-control button:last-child {
+  border-bottom: 0;
+}
+
 .map-center-control button:disabled {
   color: #77758c;
   cursor: not-allowed;
+}
+
+.map-imagery-meta {
+  position: absolute;
+  z-index: 999;
+  bottom: 3px;
+  left: 3px;
+  max-width: 75%;
+  margin: 0;
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: #101820c9;
+  color: #ffffff;
+  font-size: 8px;
+  line-height: 1.2;
+  pointer-events: none;
 }
 
 .map-location-status {
@@ -255,6 +276,59 @@
   color: #292944;
   font-size: 9px;
   line-height: 1.25;
+}
+
+.map-connectivity-status {
+  position: absolute;
+  z-index: 1000;
+  top: 5px;
+  left: 34px;
+  margin: 0;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #ffffffed;
+  color: #14532d;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.map-connectivity-status[data-online="false"] {
+  background: #7f1d1d;
+  color: #ffffff;
+}
+
+.map-gps-status {
+  position: absolute;
+  z-index: 1000;
+  top: 28px;
+  left: 34px;
+  margin: 0;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #7f1d1d;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.map-gps-status[data-active="true"] {
+  background: #166534;
+}
+
+.map-offline-control button {
+  min-height: 28px;
+  padding: 0 7px;
+  border: 0;
+  background: #ffffff;
+  color: #14124f;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.map-offline-control button:disabled {
+  color: #77758c;
+  cursor: wait;
 }
 
 .map-selected-card {

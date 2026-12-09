@@ -54,6 +54,15 @@
     color: #b4531a;
 }
 
+.tracking-heading #trackingGpsStatus[data-gps="true"] {
+    color: #1f7a45;
+    font-weight: 700;
+}
+
+.tracking-heading #trackingGpsStatus[data-gps="false"] {
+    color: #b4531a;
+}
+
 .tracking-consent {
     margin-top: 10px;
     padding: 9px;
