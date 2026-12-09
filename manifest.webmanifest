@@ -1,0 +1,17 @@
+{
+  "name": "Cebu Emergency Finder - Responder",
+  "short_name": "Cebu Responder",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f3ff",
+  "theme_color": "#1d2a44",
+  "icons": [
+    {
+      "src": "./responder-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

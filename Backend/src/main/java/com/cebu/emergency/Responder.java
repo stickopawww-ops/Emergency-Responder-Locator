@@ -22,6 +22,9 @@ public class Responder {
     @Column(nullable = false, length = 80)
     String unitType;
 
+    @Column(length = 80)
+    String agencyId;
+
     @Column(length = 160)
     String unitName;
 

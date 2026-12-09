@@ -63,6 +63,7 @@ class ApiController {
         responder.phone = phone;
         responder.passwordHash = passwords.encode(body.password());
         responder.unitType = body.unitType().trim();
+        responder.agencyId = body.agencyId().trim();
         responder.unitName = clean(body.unitName());
         responder.baseStation = clean(body.baseStation());
         responder.approvalStatus = "PENDING";
@@ -248,6 +249,20 @@ class ApiController {
         return responderView(requireResponder(request));
     }
 
+    @PatchMapping("/responder/me")
+    @Transactional
+    Map<String, Object> updateResponderMe(
+        HttpServletRequest request,
+        @Valid @RequestBody ResponderProfileRequest body
+    ) {
+        Responder responder = requireApprovedResponder(request);
+        responder.fullName = body.fullName().trim();
+        responder.agencyId = body.agencyId().trim();
+        responder.unitName = body.unitName().trim();
+        responder.baseStation = body.baseStation().trim();
+        return responderView(responder);
+    }
+
     @PatchMapping("/responder/availability")
     @Transactional
     Map<String, Object> responderAvailability(
@@ -267,29 +282,62 @@ class ApiController {
             .stream().map(this::incidentView).toList();
     }
 
+    @PostMapping("/responder/incidents/{id}/accept")
+    @Transactional
+    Map<String, Object> acceptResponderIncident(HttpServletRequest request, @PathVariable Long id) {
+        Responder responder = requireApprovedResponder(request);
+        Incident incident = assignedIncident(responder, id);
+        incident.status = ResponderIncidentLifecycle.transition(incident.status, "ACCEPTED");
+        incident.updatedAt = Instant.now();
+        return incidentView(incident);
+    }
+
+    @PostMapping("/responder/incidents/{id}/decline")
+    @Transactional
+    Map<String, Object> declineResponderIncident(HttpServletRequest request, @PathVariable Long id) {
+        Responder responder = requireApprovedResponder(request);
+        Incident incident = assignedIncident(responder, id);
+        if (!"ASSIGNED".equals(incident.status)) {
+            throw conflict("Only an unaccepted incident can be declined.");
+        }
+        incident.assignedResponder = null;
+        incident.status = "OPEN";
+        incident.updatedAt = Instant.now();
+        makeAvailableWhenNoActiveIncidents(responder, incident.id);
+        return incidentView(incident);
+    }
+
+    @PatchMapping("/responder/incidents/{id}/status")
+    @Transactional
+    Map<String, Object> updateResponderIncidentStatus(
+        HttpServletRequest request,
+        @PathVariable Long id,
+        @Valid @RequestBody StatusRequest body
+    ) {
+        Responder responder = requireApprovedResponder(request);
+        Incident incident = assignedIncident(responder, id);
+        String targetStatus = body.status().toUpperCase();
+        if (!Set.of("EN_ROUTE", "ON_SCENE", "RESOLVED").contains(targetStatus)) {
+            throw badRequest("Responder incident status must be EN_ROUTE, ON_SCENE, or RESOLVED.");
+        }
+        incident.status = ResponderIncidentLifecycle.transition(incident.status, targetStatus);
+        incident.updatedAt = Instant.now();
+        if ("RESOLVED".equals(incident.status)) {
+            makeAvailableWhenNoActiveIncidents(responder, incident.id);
+        }
+        return incidentView(incident);
+    }
+
     @PatchMapping("/responder/incidents/{id}/resolve")
     @Transactional
     Map<String, Object> resolveResponderIncident(HttpServletRequest request, @PathVariable Long id) {
         Responder responder = requireApprovedResponder(request);
-        Incident incident = incidents.findById(id).orElseThrow(() -> notFound("Incident not found."));
-        if (incident.assignedResponder == null || !incident.assignedResponder.id.equals(responder.id)) {
-            throw forbidden("This incident is not assigned to your unit.");
-        }
+        Incident incident = assignedIncident(responder, id);
         if ("CANCELLED".equals(incident.status)) throw conflict("Cancelled incidents cannot be resolved.");
         incident.status = "RESOLVED";
         incident.updatedAt = Instant.now();
-        boolean hasOtherActiveIncidents =
-    incidents.existsByAssignedResponder_IdAndStatusInAndIdNot(
-        responder.id,
-        List.of("ASSIGNED"),
-        incident.id
-    );
-
-if (!hasOtherActiveIncidents) {
-    responder.availability = "AVAILABLE";
-}
-
-return incidentView(incident);
+        makeAvailableWhenNoActiveIncidents(responder, incident.id);
+        return incidentView(incident);
     }
 
     @GetMapping("/admin/dashboard")
@@ -357,11 +405,10 @@ Map<String, Object> changeIncidentStatus(
 
     String status = body.status().toUpperCase();
 
-    if (!Set.of("OPEN", "ASSIGNED", "RESOLVED", "CANCELLED").contains(status)) {
+    if (!Set.of("OPEN", "ASSIGNED", "ACCEPTED", "EN_ROUTE", "ON_SCENE", "RESOLVED", "CANCELLED")
+        .contains(status)) {
         throw badRequest("Unsupported incident status.");
     }
-
-    String previousStatus = incident.status;
 
     incident.status = status;
     incident.updatedAt = Instant.now();
@@ -369,20 +416,9 @@ Map<String, Object> changeIncidentStatus(
     if (incident.assignedResponder != null) {
         Responder responder = incident.assignedResponder;
 
-        if ("RESOLVED".equals(status) || "CANCELLED".equals(status)) {
-
-            boolean hasOtherActiveIncidents =
-                incidents.existsByAssignedResponder_IdAndStatusInAndIdNot(
-                    responder.id,
-                    List.of("ASSIGNED"),
-                    incident.id
-                );
-
-            if (!hasOtherActiveIncidents) {
-                responder.availability = "AVAILABLE";
-            }
-
-        } else if ("ASSIGNED".equals(status)) {
+        if ("RESOLVED".equals(status) || "CANCELLED".equals(status) || "OPEN".equals(status)) {
+            makeAvailableWhenNoActiveIncidents(responder, incident.id);
+        } else if (ResponderIncidentLifecycle.isActive(status)) {
             responder.availability = "BUSY";
         }
     }
@@ -566,6 +602,25 @@ Map<String, Object> changeIncidentStatus(
         return responder;
     }
 
+    private Incident assignedIncident(Responder responder, Long id) {
+        Incident incident = incidents.findById(id).orElseThrow(() -> notFound("Incident not found."));
+        if (incident.assignedResponder == null || !incident.assignedResponder.id.equals(responder.id)) {
+            throw forbidden("This incident is not assigned to your unit.");
+        }
+        return incident;
+    }
+
+    private void makeAvailableWhenNoActiveIncidents(Responder responder, Long incidentId) {
+        boolean hasOtherActiveIncidents = incidents.existsByAssignedResponder_IdAndStatusInAndIdNot(
+            responder.id,
+            ResponderIncidentLifecycle.ACTIVE_STATUSES,
+            incidentId
+        );
+        if (!hasOtherActiveIncidents) {
+            responder.availability = "AVAILABLE";
+        }
+    }
+
     private void revokeSessions(String role, Long subjectId) {
         sessions.findByRoleAndSubjectIdAndRevokedAtIsNull(role, subjectId)
             .forEach(session -> session.revokedAt = Instant.now());
@@ -586,6 +641,7 @@ Map<String, Object> changeIncidentStatus(
         view.put("fullName", responder.fullName);
         view.put("phone", responder.phone);
         view.put("unitType", responder.unitType);
+        view.put("agencyId", responder.agencyId);
         view.put("unitName", responder.unitName);
         view.put("baseStation", responder.baseStation);
         view.put("approvalStatus", responder.approvalStatus);
@@ -596,6 +652,7 @@ Map<String, Object> changeIncidentStatus(
     private Map<String, Object> publicResponderView(Responder responder) {
         Map<String, Object> view = responderView(responder);
         view.remove("phone");
+        view.remove("agencyId");
         return view;
     }
 
@@ -672,6 +729,7 @@ Map<String, Object> changeIncidentStatus(
         @NotBlank String phone,
         @NotBlank @Size(min = 8, max = 100) String password,
         @NotBlank @Size(max = 80) String unitType,
+        @NotBlank @Size(max = 80) String agencyId,
         @Size(max = 160) String unitName,
         @Size(max = 240) String baseStation
     ) {}
@@ -694,6 +752,12 @@ Map<String, Object> changeIncidentStatus(
         @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude
     ) {}
     record AvailabilityRequest(@NotBlank String availability) {}
+    record ResponderProfileRequest(
+        @NotBlank @Size(max = 160) String fullName,
+        @NotBlank @Size(max = 80) String agencyId,
+        @NotBlank @Size(max = 160) String unitName,
+        @NotBlank @Size(max = 240) String baseStation
+    ) {}
     record AssignRequest(Long responderId) {}
     record StatusRequest(@NotBlank String status) {}
     record AdminResponderRequest(

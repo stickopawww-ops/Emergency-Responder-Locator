@@ -16,3 +16,4 @@ node_modules/
 
 # Logs
 npm-debug.log*
+replay_pid*.log

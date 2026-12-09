@@ -13,11 +13,26 @@
       <div class="head"><h1>Profile</h1></div>
       <div class="table">
         <div><span>Name</span><span id="profileName"></span></div>
+        <div><span>Agency ID</span><span id="profileAgencyId"></span></div>
         <div><span>Unit</span><span id="profileUnit"></span></div>
         <div><span>Station</span><span id="profileStation"></span></div>
         <div><span>Mobile</span><span id="profilePhone"></span></div>
         <div><span>Account</span><span class="badge done" id="profileApproval"></span></div>
       </div>
+      <button class="btn" id="editProfileButton" type="button">Edit profile</button>
+      <form class="profile-editor" id="profileEditor" hidden>
+        <label for="editName">Name</label>
+        <input id="editName" type="text" maxlength="160" required>
+        <label for="editAgencyId">Agency-issued responder ID</label>
+        <input id="editAgencyId" type="text" maxlength="80" required>
+        <label for="editUnitName">Unit</label>
+        <input id="editUnitName" type="text" maxlength="160" required>
+        <label for="editStation">Station</label>
+        <input id="editStation" type="text" maxlength="240" required>
+        <button class="btn" id="saveProfile" type="submit">Save changes</button>
+        <button class="btn" id="cancelEdit" type="button">Cancel</button>
+      </form>
+      <p id="profileMessage" role="status" aria-live="polite">Loading profile...</p>
       <button class="btn" id="contact">Contact admin</button>
       <button class="btn logout-btn" id="logout" type="button">Log out</button>
     </main>

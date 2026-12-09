@@ -24,3 +24,9 @@ Integration boundary
 The API does not automatically place phone calls or notify emergency services. External dispatch integration, production SMS credentials, and a verified GPS feed are not yet configured.
 
 Direct tel:911 remains the immediate emergency-call path.
+
+Responder offline mode
+
+The responder pages use a service worker to cache their screens and IndexedDB to retain the last loaded profile and incident list. Availability and incident status changes made offline are queued in order and sent when the browser reconnects. A visible banner reports offline state, pending changes, and sync conflicts. Grant location permission to sort active incidents by distance; each incident also has an external map link.
+
+To try it, start the backend and Live Server, sign in while online, and visit Today, Profile, and History once so their data is cached. Then use the browser's developer tools to switch the network to Offline and reload a responder page. Make a status change, restore the network, and use the banner's Sync now button if a queued change remains. Service workers require Live Server on localhost; opening the HTML through `file://` does not enable offline support. External map links need internet access.

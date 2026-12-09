@@ -22,7 +22,8 @@ async function loadApprovals() {
             const heading = document.createElement("b");
             heading.textContent = `${responder.unitType} - ${responder.unitName}`;
             const details = document.createElement("p");
-            details.textContent = `${responder.fullName} · ${responder.baseStation}`;
+            details.textContent =
+                `${responder.fullName} · ID ${responder.agencyId || "not provided"} · ${responder.baseStation || "No base station"}`;
             const status = document.createElement("span");
             status.className = "badge";
             status.textContent = "PENDING";

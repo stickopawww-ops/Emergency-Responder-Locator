@@ -35,7 +35,7 @@
                     For dispatch staff only. Responders and citizens use the main app.
                 </p>
 
-                <form>
+                <form id="loginForm">
 
                     <div class="form-group">
                         <label for="email">Work email</label>
@@ -61,7 +61,7 @@
                             <button
                                 type="button"
                                 class="show-button"
-                                onclick="togglePassword()"
+                                id="togglePassword"
                             >
                                 Show
                             </button>
@@ -73,7 +73,7 @@
                             Sign in
                         </button>
 
-                        <button type="button" class="forgot-button">
+                        <button type="button" class="forgot-button" id="forgotPassword">
                             Forgot password
                         </button>
                     </div>
@@ -90,20 +90,7 @@
 
     </div>
 
-    <script>
-        function togglePassword() {
-            const password = document.getElementById("password");
-            const button = document.querySelector(".show-button");
-
-            if (password.type === "password") {
-                password.type = "text";
-                button.textContent = "Hide";
-            } else {
-                password.type = "password";
-                button.textContent = "Show";
-            }
-        }
-    </script>
-
+    <script src="../api-client.js"></script>
+    <script src="admin-signin.js"></script>
 </body>
 </html>

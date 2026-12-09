@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verify Admin Sign In</title>
+    <link rel="stylesheet" href="invitation-verification/invitation-verification.css">
+    <link rel="stylesheet" href="admin-verify.css">
+</head>
+<body>
+    <main class="phone">
+        <header>
+            <button class="back-btn" id="backButton" type="button" aria-label="Back to sign in">
+                <span class="arrow"></span>
+            </button>
+            <div class="app-header">
+                <span class="app-name">Cebu Emergency Help</span>
+                <span class="admin-badge">ADMIN</span>
+            </div>
+        </header>
+        <section class="verification-title">
+            <h1>Verify admin sign in</h1>
+            <p>Enter the six-digit code sent to <strong id="maskedPhone"></strong>.</p>
+        </section>
+        <section class="code-section">
+            <label for="code1">Verification code</label>
+            <div class="code-boxes">
+                <input id="code1" maxlength="1" inputmode="numeric" autocomplete="one-time-code" aria-label="Digit 1">
+                <input maxlength="1" inputmode="numeric" aria-label="Digit 2">
+                <input maxlength="1" inputmode="numeric" aria-label="Digit 3">
+                <input maxlength="1" inputmode="numeric" aria-label="Digit 4">
+                <input maxlength="1" inputmode="numeric" aria-label="Digit 5">
+                <input maxlength="1" inputmode="numeric" aria-label="Digit 6">
+            </div>
+        </section>
+        <button class="verify-btn" id="verifyButton" type="button">Verify</button>
+        <button class="resend-btn" id="resendButton" type="button">Resend code</button>
+        <p class="verification-message" id="message" role="status" aria-live="polite"></p>
+        <p class="verification-note">Development codes appear in the backend console.</p>
+    </main>
+    <script src="../api-client.js"></script>
+    <script src="admin-verify.js"></script>
+</body>
+</html>

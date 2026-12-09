@@ -4,15 +4,11 @@ const signupForm = document.getElementById("signupForm");
 const mobileNumberInput = document.getElementById("mobileNumber");
 const confirmPasswordInput = document.getElementById("confirmPassword");
 const backendStatus = document.getElementById("backendStatus");
+const submitButton = signupForm.querySelector('[type="submit"]');
 
 async function checkBackendConnection() {
     try {
-        const response = await fetch("http://localhost:8080/api/message");
-        if (!response.ok) {
-            throw new Error(`Backend returned HTTP ${response.status}.`);
-        }
-
-        const data = await response.json();
+        const data = await EmergencyApi.request("/api/message", { auth: false });
         if (typeof data.message !== "string") {
             throw new Error("Backend returned an unexpected response.");
         }
@@ -71,6 +67,7 @@ signupForm.addEventListener("submit", async (event) => {
     const selectedUnit = activeUnit ? activeUnit.textContent.trim() : "";
     const phone = `+63${mobileNumber}`;
 
+    submitButton.disabled = true;
     try {
         const challenge = await EmergencyApi.request("/api/auth/responders/register", {
             method: "POST",
@@ -80,6 +77,7 @@ signupForm.addEventListener("submit", async (event) => {
                 phone,
                 password,
                 unitType: selectedUnit,
+                agencyId: document.getElementById("agencyId").value.trim(),
                 unitName: document.getElementById("unitName").value.trim(),
                 baseStation: document.getElementById("baseStation").value.trim()
             }
@@ -87,6 +85,7 @@ signupForm.addEventListener("submit", async (event) => {
         sessionStorage.setItem("responderChallengeId", challenge.challengeId);
     } catch (error) {
         signupMessage.textContent = error.message;
+        submitButton.disabled = false;
         return;
     }
 
