@@ -8,24 +8,30 @@
 </head>
 <body>
 
-<div class="top">
-  <small>Cebu City Dispatch</small>
-  <h1>Approval</h1>
-</div>
+<div class="phone">
+  <div class="top">
+    <div>
+      <p class="app-name">Cebu City Dispatch</p>
+      <h1>Approval</h1>
+    </div>
+  </div>
 
-<div class="card">
-  <b>🔥 Fire Report - Ginatilan</b>
-  <p>San Roque Barangay Hall - Need Fire Truck</p>
-  <span class="badge">PENDING</span>
-  <button class="btn btn-green" onclick="approve(this)">Approve</button>
-  <button class="btn btn-red" onclick="reject(this)">Reject</button>
-</div>
+  <div class="card">
+    <b>🔥 Fire Report - Ginatilan</b>
+    <p>San Roque Barangay Hall - Need Fire Truck</p>
+    <span class="badge">PENDING</span>
+    <div class="approval-actions">
+      <button class="btn btn-green" onclick="approve(this)">Approve</button>
+      <button class="btn btn-red" onclick="reject(this)">Reject</button>
+    </div>
+  </div>
 
-<div class="nav">
- <a href="map.html">Live <span class="notif">1</span></a>
-  <a href="map.html">Map</a>
-  <a href="approval.html" class="active">Approval <span class="notif">3</span></a>
-  <a href="team.html">Team</a>
+  <div class="bottom-nav">
+    <a href="map.html">Live <span class="notif">1</span></a>
+    <a href="map.html">Map</a>
+    <a href="approval.html" class="active">Approval <span class="notif">3</span></a>
+    <a href="team.html">Team</a>
+  </div>
 </div>
 
 <script src="approval.js"></script>
