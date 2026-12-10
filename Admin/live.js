@@ -7,7 +7,7 @@ const statValues = document.querySelectorAll(".stat-card h2");
 let activeFilter = "all";
 
 if (!sessionStorage.getItem("adminAuthToken")) {
-    window.location.replace("admin-signin.html");
+    window.location.replace("../Sign-In/Screens/responder-sign-in/sign-in.html");
 }
 
 async function loadDashboard() {

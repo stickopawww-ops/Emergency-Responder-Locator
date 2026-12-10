@@ -18,52 +18,18 @@
   </div>
 
   <!-- Map Title -->
-  <p class="subtitle">Ginatilan-Samboan &middot; Schematic</p>
+  <p class="subtitle">Approved units and base stations</p>
 
   <!-- Schematic Map Container -->
-  <div class="map-box">
-    <div class="sea-left"></div>
-    <div class="sea-right"></div>
-    <div class="land"></div>
-
-    <!-- Town Labels -->
-    <div class="label town">Ginatilan Proper</div>
-    <div class="label town2">Poblacion Samboan</div>
-    <div class="label samboan">SAMBOAN</div>
-
-    <!-- Fire Truck Pins -->
-    <button class="pin pin1" onclick="showUnitDetail('Fire Truck 1 - Ginatilan', 'Status: Available - BFP R7 Ginatilan Fire Station')">●</button>
-    <span class="pin-label label1">Fire Truck 1 &middot; Ginatilan</span>
-
-    <button class="pin pin2" onclick="showUnitDetail('Fire Truck 2 - Samboan', 'Status: Available - Samboan Fire Station')">●</button>
-    <span class="pin-label label2">Fire Truck 2 &middot; Samboan</span>
-  </div>
-
-  <!-- Map Disclaimer -->
-  <p class="caption">Estimated station locations &middot; Not live GPS</p>
-
-  <!-- Status Legend -->
-  <div class="legend">
-    <span><i class="dot red"></i> Incident</span>
-    <span><i class="dot green"></i> Available</span>
-    <span><i class="dot orange"></i> Busy</span>
-    <span><i class="dot blue"></i> Off Duty</span>
-  </div>
-
-  <!-- Detail Box - Hidden by default -->
-  <div id="detailBox" class="detail hidden"></div>
-
-  <!-- Instructions -->
-  <p class="info">Tap a pin for details. Dashed lines show assigned unit heading to incidents. Positions are sample data.</p>
-
-  <!-- Bottom Navigation -->
+  <div id="unitList" aria-live="polite">Loading units...</div>
   <div class="bottom-nav">
-    <a href="map.html">Live <span class="notif">1</span></a>
+    <a href="../Admin/live.html">Live</a>
     <a href="map.html" class="active">Map</a>
-    <a href="approval.html">Approval <span class="notif">3</span></a>
-    <a href="team.html">Team</a>
+    <a href="../Admin/approval.html">Approval</a>
+    <a href="../Admin/team.html">Team</a>
   </div>
 </div>
+<script src="../api-client.js"></script>
 <script src="map.js"></script>
 </body>
 </html>

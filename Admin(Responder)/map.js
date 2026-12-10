@@ -1,20 +1,15 @@
-// Display unit details when a pin is clicked
-function showUnitDetail(title, description) {
-  const detailBox = document.getElementById("detailBox");
-  detailBox.classList.remove("hidden");
-  detailBox.innerHTML = `<b>${title}</b><br>${description}`;
-}
-
-// Get the user's real location using the browser Geolocation API
-// Note: This requires user permission and an internet connection
-function getUserLocation() {
-  if (navigator.geolocation) {
-    navigator.geolocation.getCurrentPosition((position) => {
-      const latitude = position.coords.latitude;
-      const longitude = position.coords.longitude;
-      alert(`Your current location:\nLatitude: ${latitude}\nLongitude: ${longitude}`);
+(async function () {
+  const list = document.getElementById("unitList");
+  try {
+    const units = (await EmergencyApi.request("/api/admin/responders", { role: "admin" }))
+      .filter((unit) => unit.approvalStatus === "APPROVED" && unit.active);
+    list.textContent = units.length ? "" : "No approved units yet.";
+    units.forEach((unit) => {
+      const row = document.createElement("p");
+      row.textContent = `${unit.unitName || unit.fullName} · ${unit.baseStation || "No base station"} · ${unit.availability.replace("_", " ")}`;
+      list.append(row);
     });
-  } else {
-    alert("Geolocation is not supported by this browser.");
+  } catch (error) {
+    list.textContent = error.message;
   }
-}
+})();

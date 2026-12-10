@@ -28,8 +28,8 @@
     <!-- Filters - Incident only -->
     <div class="filters" id="filters">
       <button class="filter active" data-filter="all">All</button>
-      <button class="filter" data-filter="available">Available</button>
-      <button class="filter" data-filter="busy">Busy</button>
+      <button class="filter" data-filter="available">Resolved</button>
+      <button class="filter" data-filter="busy">Open</button>
     </div>
 
     <!-- INCIDENT LIST -->
@@ -41,14 +41,9 @@
     <button id="exportBtn" class="export">Export report (CSV)</button>
 
     <!-- Bottom Nav -->
-    <nav class="bottom-nav">
-      <span>Live <b>1</b></span>
-      <span>Map</span>
-      <span>Approval <b>3</b></span>
-      <span>Team</span>
-      <span class="active-nav">History</span>
-    </nav>
+    <nav class="bottom-nav"><a href="../live.html">Live</a><a href="../../Admin(Responder)/map.html">Map</a><a href="../approval.html">Approval</a><a href="../team.html">Team</a></nav>
   </div>
-  <script src="admin-history.js"></script>
+  <script src="../../api-client.js"></script>
+<script src="admin-history.js"></script>
 </body>
 </html>
