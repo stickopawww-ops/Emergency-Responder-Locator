@@ -8,9 +8,9 @@
   <title>Nearest Police Station</title>
   <link rel="stylesheet" href="police.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
-  <script src="police.js" defer></script>
+  
 </head>
-<body>
+<body data-page="police">
 
   <div class="phone">
 
@@ -57,84 +57,20 @@
       </svg>
 
       <!-- POLICE STATION 1 -->
-      <div class="map-label location-one">
-        <span class="map-dot"></span>
-        Police Station 1
-      </div>
+      
 
       <!-- POLICE STATION 2 -->
-      <div class="map-label location-two">
-        <span class="map-dot"></span>
-        Police Station 2
-      </div>
+      
 
     </div>
 
     <!-- STATION LABEL -->
     <div class="section-label station-label">
-      Preferred Police Station (Central, Cebu)
+      Preferred Police Station 
     </div>
 
     <!-- POLICE STATION LIST -->
-    <div class="police-list">
-
-      <!-- POLICE STATION 1 -->
-      <div class="police-card">
-
-        <div class="icon-wrap">
-          <i class="fa-solid fa-shield-halved"
-             aria-hidden="true"></i>
-        </div>
-
-        <div class="card-text">
-          <h3>Police Station 1</h3>
-          <span>Guadalupe Police Station</span>
-
-          <div class="status-row">
-            <span class="status available">
-              <i class="fa-solid fa-circle"></i>
-              Available
-            </span>
-            <small>1.2 km</small>
-          </div>
-        </div>
-
-        <button class="call-btn"
-          onclick="callPolice('Police Station 1')">
-          Call
-        </button>
-
-      </div>
-
-      <!-- POLICE STATION 2 -->
-      <div class="police-card">
-
-        <div class="icon-wrap">
-          <i class="fa-solid fa-shield-halved"
-             aria-hidden="true"></i>
-        </div>
-
-        <div class="card-text">
-          <h3>Police Station 2</h3>
-          <span>Central Cebu Police Station</span>
-
-          <div class="status-row">
-            <span class="status busy">
-              <i class="fa-solid fa-circle"></i>
-              Busy
-            </span>
-            <small>1.8 km</small>
-          </div>
-        </div>
-
-        <button class="call-btn"
-          onclick="callPolice('Police Station 2')">
-          Call
-        </button>
-
-      </div>
-
-    </div>
+    <div class="police-list" aria-live="polite"></div>
 
     <!-- BOTTOM NAVIGATION -->
     <nav class="bottom-nav" aria-label="Main navigation">
@@ -169,5 +105,7 @@
 
   </div>
 
+<script src="../api-client.js"></script>
+<script src="directory.js"></script>
 </body>
 </html>

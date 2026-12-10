@@ -19,7 +19,7 @@ function showDevelopmentCode(code) {
 }
 
 if (!challengeId) {
-    window.location.replace("admin-signin.html");
+    window.location.replace("../Sign-In/Screens/responder-sign-in/sign-in.html");
 } else {
     document.getElementById("maskedPhone").textContent = maskedPhone || "your registered number";
     showDevelopmentCode(sessionStorage.getItem("adminDevelopmentCode"));

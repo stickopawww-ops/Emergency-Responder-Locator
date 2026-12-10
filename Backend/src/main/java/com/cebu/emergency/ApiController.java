@@ -107,6 +107,15 @@ class ApiController {
     @Transactional
     Map<String, Object> responderLogin(@Valid @RequestBody LoginRequest body) {
         String phone = PhoneNumbers.normalizeRequired(body.phone());
+        // Admins sign in through the same form; they get an ADMIN_LOGIN challenge.
+        AdminUser admin = admins.findFirstByPhoneAndActiveTrue(phone).orElse(null);
+        if (admin != null && passwords.matches(body.password(), admin.passwordHash)) {
+            OtpChallenge adminChallenge = newChallenge("ADMIN_LOGIN", admin.id, phone,
+                    "Your Cebu Emergency Finder admin code is ");
+            Map<String, Object> response = challengeResponse(adminChallenge, PhoneNumbers.mask(phone));
+            response.put("role", "ADMIN");
+            return response;
+        }
         Responder responder = responders.findByPhoneAndActiveTrue(phone)
                 .orElseThrow(() -> unauthorized("Invalid mobile number or password."));
         if (responder.passwordHash == null || !passwords.matches(body.password(), responder.passwordHash)) {
@@ -239,7 +248,7 @@ class ApiController {
         validateCoordinates(latitude, longitude);
         return responders.findByActiveTrueOrderByIdAsc().stream()
                 .filter(r -> "APPROVED".equals(r.approvalStatus))
-                .filter(r -> !"OFF_DUTY".equals(r.availability))
+                .filter(r -> r.phoneVerified && r.passwordHash != null)
                 .filter(r -> type == null || r.unitType.equalsIgnoreCase(type))
                 .filter(r -> availability == null || r.availability.equalsIgnoreCase(availability))
                 .map(this::publicResponderView).toList();
@@ -332,6 +341,16 @@ class ApiController {
                 "availableResponders", available,
                 "pendingApprovals", responders.findByActiveTrueAndApprovalStatusOrderByIdAsc("PENDING").size(),
                 "totalResponders", responders.findByActiveTrueOrderByIdAsc().size());
+    }
+
+    @GetMapping("/admin/activity")
+    List<Map<String, Object>> adminActivity(HttpServletRequest request) {
+        requireAdmin(request);
+        return auditEvents.findAll().stream()
+                .sorted(Comparator.comparing((AuditEvent e) -> e.createdAt).reversed())
+                .map(e -> Map.<String, Object>of("action", e.action, "entityType", e.entityType,
+                        "createdAt", e.createdAt))
+                .toList();
     }
 
     @GetMapping("/admin/incidents")

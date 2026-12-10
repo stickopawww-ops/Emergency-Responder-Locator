@@ -11,10 +11,8 @@ async function loadFireStations() {
   stationList.textContent = "Loading fire stations...";
 
   try {
-    const stations = await EmergencyApi.request(
-      "/api/responders?type=Fire",
-      { auth: false }
-    );
+    const stations = (await EmergencyApi.request("/api/responders", { auth: false }))
+      .filter((unit) => /fire/i.test(unit.unitType || ""));
 
     if (!Array.isArray(stations) || stations.length === 0) {
       stationList.textContent =

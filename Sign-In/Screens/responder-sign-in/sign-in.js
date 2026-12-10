@@ -53,6 +53,17 @@ signinForm.addEventListener("submit", async function(event) {
             auth: false,
             body: { phone: `+63${number}`, password: password.value }
         });
+        if (challenge.role === "ADMIN") {
+            sessionStorage.setItem("adminChallengeId", challenge.challengeId);
+            sessionStorage.setItem("adminMaskedPhone", challenge.maskedPhone);
+            if (challenge.developmentCode) {
+                sessionStorage.setItem("adminDevelopmentCode", challenge.developmentCode);
+            } else {
+                sessionStorage.removeItem("adminDevelopmentCode");
+            }
+            window.location.href = "../../../Admin/admin-verify.html";
+            return;
+        }
         sessionStorage.setItem("responderChallengeId", challenge.challengeId);
         if (challenge.developmentCode) {
             sessionStorage.setItem("responderDevelopmentCode", challenge.developmentCode);

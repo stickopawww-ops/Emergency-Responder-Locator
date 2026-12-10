@@ -2,7 +2,7 @@
 let currentFilter = "All";
 
 if (!sessionStorage.getItem("adminAuthToken")) {
-  window.location.replace("admin-signin.html");
+  window.location.replace("../Sign-In/Screens/responder-sign-in/sign-in.html");
 }
 
 function matchesFilter(responder) {

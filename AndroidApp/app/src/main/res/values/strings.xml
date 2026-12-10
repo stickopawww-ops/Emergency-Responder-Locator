@@ -5,6 +5,7 @@
         <item>Fire</item>
         <item>Police</item>
         <item>Barangay tanod</item>
+        <item>Cebeco</item>
     </string-array>
     <string-array name="emergency_categories">
         <item>Medical</item>

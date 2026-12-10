@@ -1,26 +1,13 @@
-const backButton = document.querySelector(".back-btn");
-const inviteButton = document.querySelector("#inviteAdminBtn");
 const logoutButton = document.querySelector("#logoutBtn");
+document.querySelector(".back-btn").addEventListener("click", () => { window.location.href = "../live.html"; });
+document.querySelector("#historyBtn").addEventListener("click", () => { window.location.href = "../admin-history/admin-history.html"; });
 
-const cancelButton = document.querySelector(".cancel-btn");
+EmergencyApi.request("/api/admin/auth/me", { role: "admin" }).then((admin) => {
+    document.querySelector(".profile-info h3").textContent = admin.fullName;
+    document.querySelector(".profile-info span").textContent = admin.email;
+}).catch(() => { window.location.replace("../../Sign-In/Screens/responder-sign-in/sign-in.html"); });
 
-
-
-backButton.addEventListener("click", () => {
-    window.location.href = "../live.html";
-});
-
-
-
-inviteButton.addEventListener("click", () => {
-
-    window.location.href = "../invitation-verification/invitation-verification.html";
-
-});
-
-
-
-logoutButton.addEventListener("click", () => {
+logoutButton.addEventListener("click", async () => {
 
     const confirmLogout = confirm(
         "Are you sure you want to log out?"
@@ -29,7 +16,14 @@ logoutButton.addEventListener("click", () => {
 
     if(confirmLogout){
 
-        window.location.href = "../login/login.html";
+        try {
+            await EmergencyApi.request("/api/admin/auth/logout", { method: "POST", role: "admin" });
+        } catch (error) {
+            console.error("Logout request failed:", error);
+        }
+        sessionStorage.removeItem("adminAuthToken");
+
+        window.location.href = "../../Sign-In/Screens/responder-sign-in/sign-in.html";
 
     }
 
@@ -37,23 +31,3 @@ logoutButton.addEventListener("click", () => {
 
 
 
-if(cancelButton){
-
-    cancelButton.addEventListener("click", () => {
-
-
-        const cancelInvite = confirm(
-            "Cancel this invitation?"
-        );
-
-
-        if(cancelInvite){
-
-            cancelButton.parentElement.parentElement.remove();
-
-        }
-
-
-    });
-
-}

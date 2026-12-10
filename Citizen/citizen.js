@@ -35,3 +35,18 @@ document.querySelector(".back-btn").addEventListener("click", () => {
 emergencyButton.addEventListener("click", () => {
   window.location.href = "tel:911";
 });
+
+// Availability counts come from approved responders in the backend.
+(async function () {
+  const labels = document.querySelectorAll("[data-count]");
+  try {
+    const units = await EmergencyApi.request("/api/responders", { auth: false });
+    labels.forEach((label) => {
+      const type = new RegExp(label.dataset.count, "i");
+      const total = units.filter((unit) => unit.availability === "AVAILABLE" && type.test(unit.unitType || "")).length;
+      label.textContent = `${total} available`;
+    });
+  } catch (error) {
+    labels.forEach((label) => { label.textContent = "Unavailable offline"; });
+  }
+})();

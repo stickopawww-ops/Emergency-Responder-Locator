@@ -21,3 +21,6 @@ node_modules/
 
 # Logs
 npm-debug.log*
+emergency-db*
+build-log.txt
+settings.backup.json
