@@ -1,5 +1,8 @@
 (function () {
-  const baseUrl = "http://localhost:8080";
+  const developmentPorts = new Set(["5500", "5501"]);
+  const baseUrl = developmentPorts.has(window.location.port)
+    ? "http://localhost:8080"
+    : window.location.origin;
   const tokenKeys = {
     admin: "adminAuthToken",
     responder: "responderAuthToken"
@@ -319,6 +322,7 @@
 
   window.EmergencyApi = {
     request,
+    checkBackend: () => request("/api/message", { auth: false }),
     createIncident,
     async reportCall(button, category, description, feedback) {
       button.disabled = true;

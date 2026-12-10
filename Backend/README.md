@@ -14,9 +14,10 @@ $env:CORS_ALLOWED_ORIGINS = "http://127.0.0.1:5500,http://localhost:5500"
 mvn spring-boot:run
 ```
 `mvn spring-boot:run` starts the `dev` profile automatically. Development uses the persistent SQLite database `Backend/emergency-app.db`, created from `src/main/resources/db/sqlite/schema.sql` at startup. The database is local and Git-ignored; it keeps incident and responder data between restarts. Sample responder units are added on first run. No admin credentials or fixed OTPs are seeded. In `dev`, one-time codes are printed to the backend terminal; use a Philippine number format for accounts.
+The dev profile uses Hibernate's `update` mode for additive schema changes to an existing local database. Production continues to use Flyway migrations and schema validation.
 
 A packaged jar requires `SPRING_PROFILES_ACTIVE=dev` or `prod` to be set explicitly.
-Serve `Emergency-Responder-Locator` with VS Code Live Server on port 5500 and open `index.html`. The frontend calls `http://localhost:8080`; change `baseUrl` in its `api-client.js` when using a different backend address. Do not open the frontend through `file://`.
+Open `http://localhost:8080/` in a browser. Spring Boot serves the frontend and API from the same origin; the entry page checks backend availability before opening the app. Do not open frontend files through `file://`.
 Production configuration
 Use the `prod` profile with PostgreSQL, a unique bootstrap admin password, HTTPS, and a real SMS provider. Set the required variables from `.env.example` in the hosting environment; Spring does not automatically load `.env` files. Production does not seed sample responders and refuses to use console OTP delivery.
 API reference

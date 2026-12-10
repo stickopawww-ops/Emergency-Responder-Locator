@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS responders (
     availability VARCHAR(20) NOT NULL,
     phone_verified BOOLEAN NOT NULL,
     active BOOLEAN NOT NULL,
-    created_at TIMESTAMP NOT NULL
+    created_at TIMESTAMP NOT NULL,
+    version BIGINT NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS admin_users (

@@ -1,11 +1,9 @@
-const CACHE_NAME = "emergency-finder-shell-v2";
+const CACHE_NAME = "emergency-finder-shell-v4";
 const APP_SHELL = [
   "/",
   "/index.html",
-  "/offline.html",
   "/api-client.js",
   "/manifest.webmanifest",
-  "/icons/emergency.svg",
   "/Sign-In/Screens/role-selection/role-selection.html",
   "/Sign-In/Screens/role-selection/role-selection.css",
   "/Sign-In/Screens/role-selection/role-selection.js",
@@ -33,6 +31,7 @@ const APP_SHELL = [
   "/Citizen/nearest.html",
   "/Citizen/nearest.css",
   "/Citizen/nearest.js",
+  "/Citizen/demo-notice.css",
   "/Citizen/cebeco.html",
   "/Citizen/cebeco.css",
   "/Citizen/cebeco.js"
@@ -78,7 +77,7 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       } catch (error) {
-        return await caches.match(request) || await caches.match("/offline.html");
+        return await caches.match(request) || await caches.match("/index.html") || Response.error();
       }
     })());
     return;

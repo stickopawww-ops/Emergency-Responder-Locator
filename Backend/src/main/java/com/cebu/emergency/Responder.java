@@ -2,6 +2,7 @@ package com.cebu.emergency;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(name = "responders")
@@ -45,6 +46,10 @@ public class Responder {
 
     @Column(nullable = false)
     Instant createdAt = Instant.now();
+
+    @Version
+    @ColumnDefault("0")
+    long version;
 
     protected Responder() {}
 }

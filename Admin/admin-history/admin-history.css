@@ -9,8 +9,8 @@ body { background: #f2f2f2; margin: 0; display: flex; justify-content: center; }
 .tab { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 10px; background: #fff; cursor: pointer; }
 .tab.active { background: #111; color: #fff; }
 #searchInput { width: 100%; padding: 12px; border: 1.5px solid #111; border-radius: 12px; outline: none; }
-.filters { display: flex; gap: 8px; margin: 14px 0; }
-.filter { flex: 1; padding: 10px; border: none; background: #eee; border-radius: 10px; cursor: pointer; }
+.filters { display: flex; gap: 8px; margin: 14px 0; overflow-x: auto; }
+.filter { flex: 1; min-width: 76px; padding: 10px; border: none; background: #eee; border-radius: 10px; cursor: pointer; }
 .filter.active { background: #111; color: #fff; }
 .card { border-bottom: 1px solid #eee; padding: 14px 4px; }
 .card h3 { margin: 0; font-size: 17px; }
@@ -25,6 +25,7 @@ body { background: #f2f2f2; margin: 0; display: flex; justify-content: center; }
 .activity-item span { color: #888; font-size: 12px; }
 .export { width: 100%; padding: 14px; background: #fff; border: 1.5px solid #111; border-radius: 12px; margin-top: 16px; cursor: pointer; font-weight: bold; }
 .bottom-nav { position: fixed; bottom: 0; width: 400px; max-width: 100%; background: #eee; display: flex; justify-content: space-around; padding: 14px 0; font-size: 13px; border-radius: 12px 12px 0 0; }
+.bottom-nav a { color: inherit; text-decoration: none; }
 .bottom-nav b { background: red; color: #fff; font-size: 9px; padding: 2px 5px; border-radius: 50%; }
 .active-nav { font-weight: bold; border-bottom: 2px solid #111; }
 .hidden { display: none; }

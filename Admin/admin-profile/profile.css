@@ -340,6 +340,12 @@ header{
 
 }
 
+.admins-section > p:not(.section-label){
+    color:#555;
+    font-size:13px;
+    line-height:1.5;
+}
+
 
 
 .admin-item{

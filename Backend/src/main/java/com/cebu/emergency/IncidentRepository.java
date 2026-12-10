@@ -1,6 +1,7 @@
 package com.cebu.emergency;
 
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -15,6 +16,9 @@ public interface IncidentRepository extends JpaRepository<Incident, Long> {
 
     @EntityGraph(attributePaths = "assignedResponder")
     List<Incident> findAllByOrderByCreatedAtDesc();
+
+    @EntityGraph(attributePaths = "assignedResponder")
+    Optional<Incident> findWithAssignedResponderById(Long id);
 
     long countByStatusIn(List<String> statuses);
     long countByStatus(String status);

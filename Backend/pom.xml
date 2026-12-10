@@ -76,9 +76,37 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
   <build>
+      <resources>
+          <resource>
+              <directory>src/main/resources</directory>
+          </resource>
+          <resource>
+              <directory>../</directory>
+              <targetPath>static</targetPath>
+              <filtering>false</filtering>
+              <includes>
+                  <include>index.html</include>
+                  <include>api-client.js</include>
+                  <include>login-snippet.js</include>
+                  <include>manifest.webmanifest</include>
+                  <include>responder-app.js</include>
+                  <include>service-worker.js</include>
+                  <include>Admin/**</include>
+                  <include>Admin(Responder)/**</include>
+                  <include>Citizen/**</include>
+                  <include>Responder today (avail, profile and history/**</include>
+                  <include>Sign-In/**</include>
+              </includes>
+          </resource>
+      </resources>
     <plugins>
         <plugin>
             <groupId>org.springframework.boot</groupId>

@@ -4,11 +4,69 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f7f3ff">
+    <link rel="manifest" href="/manifest.webmanifest">
     <title>Cebu Emergency Finder</title>
+    <style>
+        body {
+            align-items: center;
+            background: #f7f3ff;
+            color: #100e49;
+            display: flex;
+            font-family: Inter, Helvetica, sans-serif;
+            justify-content: center;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        main {
+            max-width: 28rem;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        button,
+        a {
+            color: #100e49;
+            font: inherit;
+            margin: 0.5rem;
+        }
+    </style>
 </head>
 <body>
+    <main>
+        <h1>Cebu Emergency Finder</h1>
+        <p id="connectionStatus" role="status" aria-live="polite">Connecting to the backend...</p>
+        <button id="retryConnection" type="button">Retry connection</button>
+        <a id="continueOffline" href="/Sign-In/Screens/role-selection/role-selection.html" hidden>
+            Continue offline
+        </a>
+    </main>
+    <script src="/api-client.js"></script>
     <script>
-        window.location.replace("Sign-In/Screens/role-selection/role-selection.html");
+        const status = document.getElementById("connectionStatus");
+        const retry = document.getElementById("retryConnection");
+        const continueOffline = document.getElementById("continueOffline");
+        const appPath = "/Sign-In/Screens/role-selection/role-selection.html";
+
+        async function connectToBackend() {
+            retry.disabled = true;
+            continueOffline.hidden = true;
+            status.textContent = "Connecting to the backend...";
+
+            try {
+                await EmergencyApi.checkBackend();
+                status.textContent = "Connected. Opening the app...";
+                window.location.replace(appPath);
+            } catch (error) {
+                status.textContent = "The backend is unavailable. Retry, or continue with offline features.";
+                continueOffline.hidden = false;
+            } finally {
+                retry.disabled = false;
+            }
+        }
+
+        retry.addEventListener("click", connectToBackend);
+        connectToBackend();
     </script>
 </body>
 </html>

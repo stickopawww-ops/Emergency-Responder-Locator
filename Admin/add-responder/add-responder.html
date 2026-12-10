@@ -10,6 +10,7 @@
 <title>Add Responder</title>
 
 <link rel="stylesheet" href="add-responder.css">
+<link rel="stylesheet" href="../auth-layout.css">
 
 </head>
 
@@ -47,111 +48,73 @@ ADMIN
 <section class="page-title">
 
 <h1>
-Add Responder
+Add Responder Unit
 </h1>
 
 <p>
-Invite a responder to join the emergency network
+Add an operational unit to the dispatch roster. This does not create an account or send an invitation.
 </p>
 
 </section>
 
-<section class="form-card">
+<form id="responderForm" class="form-card">
 
 <div class="input-group">
 
-<label>
-Full Name
-</label>
+<label for="fullName">Contact Name</label>
 
-<input 
-type="text"
-placeholder="Enter responder name"
->
+<input id="fullName" name="fullName" type="text" maxlength="160" placeholder="Enter contact name" required>
 
 </div>
 
 <div class="input-group">
 
-<label>
-Email Address
-</label>
+<label for="phone">Contact Number (optional)</label>
 
-<input 
-type="email"
-placeholder="Enter email address"
->
+<input id="phone" name="phone" type="tel" placeholder="+639XXXXXXXXX">
 
 </div>
 
 <div class="input-group">
 
-<label>
-Contact Number
-</label>
+<label for="unitType">Unit Type</label>
 
-<input 
-type="text"
-placeholder="Enter contact number"
->
-
-</div>
-
-<div class="input-group">
-
-<label>
-Responder Type
-</label>
-
-<select>
-
-<option>
-Select type
-</option>
-
-<option>
-Police
-</option>
-
-<option>
-Firefighter
-</option>
-
-<option>
-Medical
-</option>
-
-<option>
-Volunteer
-</option>
-
+<select id="unitType" name="unitType" required>
+<option value="">Select type</option>
+<option value="Police">Police</option>
+<option value="Fire">Fire</option>
+<option value="Medical">Medical</option>
+<option value="Barangay tanod">Barangay tanod</option>
 </select>
 
 </div>
 
 <div class="input-group">
 
-<label>
-Organization / Station
-</label>
+<label for="unitName">Unit Name</label>
 
-<input 
-type="text"
-placeholder="Enter organization"
->
+<input id="unitName" name="unitName" type="text" maxlength="160" placeholder="Enter unit name" required>
 
 </div>
 
-</section>
+<div class="input-group">
 
-<button class="invite-btn">
-Send Invitation
-</button>
+<label for="baseStation">Base Station</label>
 
+<input id="baseStation" name="baseStation" type="text" maxlength="240" placeholder="Enter base station" required>
+
+</div>
+
+<p id="formMessage" role="status" aria-live="polite"></p>
+
+<button class="invite-btn" type="submit">Add Responder Unit</button>
+
+</form>
 </main>
 
 </div>
 
+<script src="../../api-client.js"></script>
 <script src="add-responder.js"></script>
 
 </body>

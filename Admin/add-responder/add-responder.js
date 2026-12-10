@@ -1,64 +1,38 @@
-const backButton = document.querySelector(".back-btn");
+const form = document.getElementById("responderForm");
+const message = document.getElementById("formMessage");
+const submitButton = form.querySelector('[type="submit"]');
 
-const inviteButton = document.querySelector(".invite-btn");
+if (!sessionStorage.getItem("adminAuthToken")) {
+    window.location.replace("../admin-signin.html");
+}
 
-const inputs = document.querySelectorAll(
-    ".input-group input, .input-group select"
-);
-
-
-
-/* BACK BUTTON */
-
-backButton.addEventListener("click",()=>{
+document.querySelector(".back-btn").addEventListener("click", () => {
     window.location.href = "../team.html";
 });
 
+form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    submitButton.disabled = true;
+    message.textContent = "";
 
-
-
-
-/* SEND INVITATION */
-
-inviteButton.addEventListener("click",()=>{
-
-
-    let completed = true;
-
-
-
-    inputs.forEach(input=>{
-
-
-        if(input.value.trim() === "" || input.value === "Select type"){
-
-            completed = false;
-
-        }
-
-
-    });
-
-
-
-
-
-    if(!completed){
-
-        alert("Please complete all information.");
-        return;
+    try {
+        await EmergencyApi.request("/api/admin/responders", {
+            method: "POST",
+            role: "admin",
+            body: {
+                fullName: form.elements.fullName.value.trim(),
+                phone: form.elements.phone.value.trim(),
+                unitType: form.elements.unitType.value,
+                unitName: form.elements.unitName.value.trim(),
+                baseStation: form.elements.baseStation.value.trim(),
+                availability: "OFF_DUTY"
+            }
+        });
+        message.textContent = "Responder unit added to the roster. No account or invitation was created.";
+        form.reset();
+    } catch (error) {
+        message.textContent = error.message;
+    } finally {
+        submitButton.disabled = false;
     }
-
-    sessionStorage.setItem("pendingResponderInvite", JSON.stringify({
-        name: inputs[0].value.trim(),
-        email: inputs[1].value.trim(),
-        phone: inputs[2].value.trim(),
-        type: inputs[3].value,
-        organization: inputs[4].value.trim()
-    }));
-
-    alert("Responder invitation sent successfully.");
-
-    window.location.href = "../../Responder today (avail, profile and history/responder-verification/responder-verification.html";
-
 });

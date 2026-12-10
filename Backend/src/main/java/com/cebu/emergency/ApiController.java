@@ -92,6 +92,42 @@ class ApiController {
         return ResponseEntity.status(HttpStatus.CREATED).body(challengeResponse(challenge, null));
     }
 
+    @PostMapping("/auth/responders/resend")
+    @Transactional
+    Map<String, Object> resendResponderCode(@Valid @RequestBody ChallengeRequest body) {
+        OtpChallenge previous = challenges.findById(body.challengeId())
+            .orElseThrow(() -> badRequest("Verification challenge is invalid or expired."));
+        if (!"RESPONDER_VERIFY".equals(previous.purpose) || previous.subjectId == null) {
+            throw badRequest("Verification challenge is invalid or expired.");
+        }
+        Responder responder = responders.findById(previous.subjectId)
+            .filter(account -> account.active)
+            .orElseThrow(() -> badRequest("Verification challenge is invalid or expired."));
+        if (responder.phoneVerified) throw conflict("This mobile number is already verified.");
+        ensureVerificationCooldown(responder.id);
+        expireChallenges(responder.id, "RESPONDER_VERIFY");
+        OtpChallenge next = newChallenge("RESPONDER_VERIFY", responder.id, responder.phone,
+            "Your Cebu Emergency Finder verification code is ");
+        return challengeResponse(next, null);
+    }
+
+    @PostMapping("/auth/responders/verification/request")
+    @Transactional
+    Map<String, Object> requestResponderVerification(@Valid @RequestBody LoginRequest body) {
+        String phone = PhoneNumbers.normalizeRequired(body.phone());
+        Responder responder = responders.findByPhoneAndActiveTrue(phone)
+            .orElseThrow(() -> unauthorized("Invalid mobile number or password."));
+        if (responder.passwordHash == null || !passwords.matches(body.password(), responder.passwordHash)) {
+            throw unauthorized("Invalid mobile number or password.");
+        }
+        if (responder.phoneVerified) throw conflict("This mobile number is already verified.");
+        ensureVerificationCooldown(responder.id);
+        expireChallenges(responder.id, "RESPONDER_VERIFY");
+        OtpChallenge challenge = newChallenge("RESPONDER_VERIFY", responder.id, responder.phone,
+            "Your Cebu Emergency Finder verification code is ");
+        return challengeResponse(challenge, null);
+    }
+
     @PostMapping("/auth/responders/verify")
     @Transactional(noRollbackFor = ResponseStatusException.class)
     Map<String, Object> verifyResponder(@Valid @RequestBody VerifyRequest body) {
@@ -229,16 +265,12 @@ class ApiController {
     @PostMapping("/incidents")
     @Transactional
     ResponseEntity<Map<String, Object>> createIncident(@Valid @RequestBody IncidentRequest body) {
-        try {
-            UUID.fromString(body.clientId());
-        } catch (IllegalArgumentException exception) {
-            throw badRequest("A valid client ID is required.");
-        }
+        String clientId = ClientIds.normalize(body.clientId());
         validateCoordinates(body.latitude(), body.longitude());
         String priority = body.priority() == null ? "NORMAL" : body.priority().toUpperCase();
         if (!Set.of("NORMAL", "HIGH").contains(priority)) throw badRequest("Priority must be NORMAL or HIGH.");
         Incident incident = new Incident();
-        incident.clientId = body.clientId();
+        incident.clientId = clientId;
         incident.category = body.category().trim();
         incident.description = clean(body.description());
         incident.requesterPhone = body.requesterPhone() == null || body.requesterPhone().isBlank()
@@ -255,12 +287,8 @@ class ApiController {
     @GetMapping("/incidents/by-client/{clientId}")
     @Transactional(readOnly = true)
     List<Map<String, Object>> clientIncidents(@PathVariable String clientId) {
-        try {
-            UUID.fromString(clientId);
-        } catch (IllegalArgumentException exception) {
-            throw badRequest("A valid client ID is required.");
-        }
-        return incidents.findByClientIdOrderByCreatedAtDesc(clientId).stream().map(this::incidentView).toList();
+        return incidents.findByClientIdOrderByCreatedAtDesc(ClientIds.normalize(clientId))
+            .stream().map(this::incidentView).toList();
     }
 
     @GetMapping("/responder/me")
@@ -291,14 +319,17 @@ class ApiController {
     @Transactional
     Map<String, Object> resolveResponderIncident(HttpServletRequest request, @PathVariable @NonNull Long id) {
         Responder responder = requireApprovedResponder(request);
-        Incident incident = incidents.findById(id).orElseThrow(() -> notFound("Incident not found."));
-        if (incident.assignedResponder == null || !incident.assignedResponder.id.equals(responder.id)) {
+        Incident incident = incidents.findWithAssignedResponderById(id)
+            .orElseThrow(() -> notFound("Incident not found."));
+        if (incident.assignedResponder == null || !Objects.equals(incident.assignedResponder.id, responder.id)) {
             throw forbidden("This incident is not assigned to your unit.");
         }
-        if ("CANCELLED".equals(incident.status)) throw conflict("Cancelled incidents cannot be resolved.");
-        incident.status = "RESOLVED";
+        if (!IncidentWorkflow.ASSIGNED.equals(incident.status)) {
+            throw conflict("Only assigned incidents can be resolved.");
+        }
+        incident.status = IncidentWorkflow.RESOLVED;
         incident.updatedAt = Instant.now();
-        responder.availability = "AVAILABLE";
+        releaseResponderIfUnassigned(responder, incident.id);
         return incidentView(incident);
     }
 
@@ -341,10 +372,9 @@ class ApiController {
                 .orElseThrow(() -> notFound("Approved responder not found."));
             if (!"AVAILABLE".equals(responder.availability)) throw conflict("That responder is not available.");
         } else {
-            responder = responders.findByActiveTrueOrderByIdAsc().stream()
-                .filter(r -> "APPROVED".equals(r.approvalStatus))
-                .filter(r -> "AVAILABLE".equals(r.availability))
-                .findFirst().orElseThrow(() -> conflict("No responders are currently available."));
+            responder = ResponderMatcher.pickAvailable(
+                responders.findByActiveTrueOrderByIdAsc(), incident.category)
+                .orElseThrow(() -> conflict("No matching responders are currently available."));
         }
         incident.assignedResponder = responder;
         incident.status = "ASSIGNED";
@@ -360,15 +390,24 @@ class ApiController {
         HttpServletRequest request, @PathVariable @NonNull Long id, @Valid @RequestBody StatusRequest body
     ) {
         AdminUser admin = requireAdmin(request);
-        Incident incident = incidents.findById(id).orElseThrow(() -> notFound("Incident not found."));
-        String status = body.status().toUpperCase();
-        if (!Set.of("OPEN", "ASSIGNED", "RESOLVED", "CANCELLED").contains(status)) {
+        Incident incident = incidents.findWithAssignedResponderById(id)
+            .orElseThrow(() -> notFound("Incident not found."));
+        String status = IncidentWorkflow.normalize(body.status());
+        if (!IncidentWorkflow.isKnown(status)) {
             throw badRequest("Unsupported incident status.");
+        }
+        if (IncidentWorkflow.ASSIGNED.equals(status)) {
+            throw badRequest("ASSIGNED can only be set through the assign endpoint.");
+        }
+        if (!IncidentWorkflow.adminMayChange(incident.status, status)) {
+            throw conflict("This incident cannot transition from " + incident.status + " to " + status + ".");
         }
         incident.status = status;
         incident.updatedAt = Instant.now();
-        if (("RESOLVED".equals(status) || "CANCELLED".equals(status)) && incident.assignedResponder != null) {
-            incident.assignedResponder.availability = "AVAILABLE";
+        if (incident.assignedResponder != null) {
+            Responder assignedResponder = incident.assignedResponder;
+            releaseResponderIfUnassigned(assignedResponder, incident.id);
+            if (IncidentWorkflow.OPEN.equals(status)) incident.assignedResponder = null;
         }
         recordAudit(admin, "UPDATE_INCIDENT_STATUS_" + status, "INCIDENT", incident.id);
         return incidentView(incident);
@@ -492,6 +531,23 @@ class ApiController {
         Instant now = Instant.now();
         challenges.findBySubjectIdAndPurpose(subjectId, purpose)
             .forEach(challenge -> challenge.expiresAt = now);
+    }
+
+    private void ensureVerificationCooldown(Long responderId) {
+        challenges.findFirstBySubjectIdAndPurposeOrderByLastSentAtDesc(responderId, "RESPONDER_VERIFY")
+            .filter(challenge -> Duration.between(challenge.lastSentAt, Instant.now())
+                .compareTo(Duration.ofSeconds(60)) < 0)
+            .ifPresent(challenge -> {
+                throw conflict("Please wait before requesting another code.");
+            });
+    }
+
+    private void releaseResponderIfUnassigned(Responder responder, Long incidentId) {
+        if ("BUSY".equals(responder.availability)
+            && !incidents.existsByAssignedResponder_IdAndStatusAndIdNot(
+                responder.id, IncidentWorkflow.ASSIGNED, incidentId)) {
+            responder.availability = "AVAILABLE";
+        }
     }
 
     private OtpChallenge verifyCode(@NonNull String id, String code, String purpose) {
