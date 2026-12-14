@@ -2,7 +2,7 @@ const inputs = document.querySelectorAll(".otp input");
 const message = document.getElementById("message");
 const phoneNumber = localStorage.getItem("responderPhone");
 const verificationPurpose = localStorage.getItem("responderVerificationPurpose");
-const challengeId = sessionStorage.getItem("responderChallengeId");
+let challengeId = sessionStorage.getItem("responderChallengeId");
 const developmentCode = sessionStorage.getItem("responderDevelopmentCode");
 
 if (!phoneNumber || !challengeId || !["signup", "signin", "password-reset"].includes(verificationPurpose)) {
@@ -128,3 +128,44 @@ document.querySelector(".verify").onclick = async () => {
         message.textContent = error.message;
     }
 };
+
+// Resend code, with a 60-second wait between requests.
+(function () {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.style.cssText = "display:block;margin:12px auto;background:none;border:0;font:600 14px Arial,sans-serif;color:#563078;text-decoration:underline";
+    document.querySelector(".verify").after(button);
+
+    function wait(seconds) {
+        button.disabled = seconds > 0;
+        button.textContent = seconds > 0 ? `Resend code in ${seconds}s` : "Resend code";
+        if (seconds > 0) setTimeout(() => wait(seconds - 1), 1000);
+    }
+
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+            const result = await EmergencyApi.request("/api/auth/responders/resend", {
+                method: "POST",
+                auth: false,
+                body: { challengeId }
+            });
+            challengeId = result.challengeId;
+            sessionStorage.setItem("responderChallengeId", challengeId);
+            if (result.developmentCode) {
+                sessionStorage.setItem("responderDevelopmentCode", result.developmentCode);
+                const notice = document.getElementById("developmentCodeNotice");
+                notice.textContent = `Development code: ${result.developmentCode}. No SMS was sent.`;
+                notice.hidden = false;
+            }
+            inputs.forEach((input) => { input.value = ""; });
+            message.textContent = "A new code was requested.";
+            wait(60);
+        } catch (error) {
+            message.textContent = error.message;
+            button.disabled = false;
+        }
+    });
+
+    wait(60);
+})();

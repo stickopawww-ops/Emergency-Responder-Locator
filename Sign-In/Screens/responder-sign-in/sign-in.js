@@ -44,7 +44,7 @@ signinForm.addEventListener("submit", async function(event) {
 
     const submitButton = signinForm.querySelector('button[type="submit"]');
     submitButton.disabled = true;
-    submitButton.textContent = "Sending code...";
+    submitButton.textContent = "Signing in...";
     message.textContent = "";
 
     try {
@@ -54,16 +54,22 @@ signinForm.addEventListener("submit", async function(event) {
             body: { phone: `+63${number}`, password: password.value }
         });
         if (challenge.role === "ADMIN") {
-            sessionStorage.setItem("adminChallengeId", challenge.challengeId);
-            sessionStorage.setItem("adminMaskedPhone", challenge.maskedPhone);
-            if (challenge.developmentCode) {
-                sessionStorage.setItem("adminDevelopmentCode", challenge.developmentCode);
-            } else {
-                sessionStorage.removeItem("adminDevelopmentCode");
-            }
-            window.location.href = "../../../Admin/admin-verify.html";
+            sessionStorage.setItem("adminAuthToken", challenge.token);
+            window.location.href = "../../../Admin/live.html";
             return;
         }
+        if (challenge.token) {
+            const responder = challenge.responder;
+            sessionStorage.setItem("responderAuthToken", challenge.token);
+            localStorage.setItem("responderPhone", number);
+            localStorage.setItem("responderApprovalStatus", responder.approvalStatus.toLowerCase());
+            localStorage.setItem("responderUnitType", responder.unitType || "");
+            localStorage.setItem("responderUnitName", responder.unitName || "");
+            localStorage.setItem("responderBaseStation", responder.baseStation || "");
+            window.location.href = "../../../Responder today (avail, profile and history/responders(avail)/to.avail.html";
+            return;
+        }
+        // Sign-up not yet verified.
         sessionStorage.setItem("responderChallengeId", challenge.challengeId);
         if (challenge.developmentCode) {
             sessionStorage.setItem("responderDevelopmentCode", challenge.developmentCode);
@@ -71,14 +77,14 @@ signinForm.addEventListener("submit", async function(event) {
             sessionStorage.removeItem("responderDevelopmentCode");
         }
         localStorage.setItem("responderPhone", number);
-        localStorage.setItem("responderVerificationPurpose", "signin");
+        localStorage.setItem("responderVerificationPurpose", "signup");
         window.location.href = "../verification/verification.html";
     } catch (error) {
         message.style.color = "red";
         message.textContent = error.message;
     } finally {
         submitButton.disabled = false;
-        submitButton.textContent = "Send verification code";
+        submitButton.textContent = "Sign in";
     }
 });
 

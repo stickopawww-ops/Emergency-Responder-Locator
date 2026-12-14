@@ -83,7 +83,7 @@ class ApiController {
         responder.baseStation = clean(body.baseStation());
         responder.approvalStatus = "PENDING";
         responder.rejectionReason = null;
-        responder.availability = "OFF_DUTY";
+        responder.availability = "BUSY";
         responder.phoneVerified = false;
         responder.active = true;
         responders.save(responder);
@@ -103,6 +103,36 @@ class ApiController {
                 "responder", responderView(responder));
     }
 
+    @PostMapping("/auth/responders/resend")
+    @Transactional
+    Map<String, Object> resendResponderCode(@Valid @RequestBody ChallengeRequest body) {
+        OtpChallenge previous = challenges.findById(body.challengeId())
+                .orElseThrow(() -> badRequest("Verification challenge is invalid or expired."));
+        if (!Set.of("RESPONDER_VERIFY", "RESPONDER_LOGIN", "PASSWORD_RESET").contains(previous.purpose))
+            throw badRequest("Verification challenge is invalid or expired.");
+        // A password reset for an unknown number has no subject; answer the same way but send nothing.
+        Responder responder = previous.subjectId == null ? null
+                : responders.findById(previous.subjectId).filter(r -> r.active).orElse(null);
+        // An unverified account may resend even after expiry; other codes must still be live.
+        boolean unverified = "RESPONDER_VERIFY".equals(previous.purpose)
+                && responder != null && !responder.phoneVerified;
+        if (!unverified && previous.expiresAt.isBefore(Instant.now()))
+            throw badRequest("The code has expired. Go back and start again.");
+        Instant lastSent = previous.subjectId == null ? previous.lastSentAt
+                : challenges.findBySubjectIdAndPurpose(previous.subjectId, previous.purpose).stream()
+                        .map(c -> c.lastSentAt).max(Instant::compareTo).orElse(previous.lastSentAt);
+        if (Duration.between(lastSent, Instant.now()).compareTo(Duration.ofSeconds(60)) < 0)
+            throw conflict("Please wait before requesting another code.");
+        String phone = responder == null
+                || ("PASSWORD_RESET".equals(previous.purpose) && !responder.phoneVerified) ? null : responder.phone;
+        if (previous.subjectId != null)
+            expireChallenges(previous.subjectId, previous.purpose);
+        OtpChallenge next = newChallenge(previous.purpose, previous.subjectId, phone,
+                "Your Cebu Emergency Finder verification code is ");
+        previous.expiresAt = Instant.now();
+        return challengeResponse(next, null);
+    }
+
     @PostMapping("/auth/responders/login")
     @Transactional
     Map<String, Object> responderLogin(@Valid @RequestBody LoginRequest body) {
@@ -110,26 +140,25 @@ class ApiController {
         // Admins sign in through the same form; they get an ADMIN_LOGIN challenge.
         AdminUser admin = admins.findFirstByPhoneAndActiveTrue(phone).orElse(null);
         if (admin != null && passwords.matches(body.password(), admin.passwordHash)) {
-            OtpChallenge adminChallenge = newChallenge("ADMIN_LOGIN", admin.id, phone,
-                    "Your Cebu Emergency Finder admin code is ");
-            Map<String, Object> response = challengeResponse(adminChallenge, PhoneNumbers.mask(phone));
-            response.put("role", "ADMIN");
-            return response;
+            return Map.of("role", "ADMIN", "token", createSession("ADMIN", admin.id));
         }
         Responder responder = responders.findByPhoneAndActiveTrue(phone)
                 .orElseThrow(() -> unauthorized("Invalid mobile number or password."));
         if (responder.passwordHash == null || !passwords.matches(body.password(), responder.passwordHash)) {
             throw unauthorized("Invalid mobile number or password.");
         }
-        if (!responder.phoneVerified)
-            throw forbidden("Verify your mobile number before signing in.");
+        // OTP is only for sign-up: finish it here if it was never completed.
+        if (!responder.phoneVerified) {
+            expireChallenges(responder.id, "RESPONDER_VERIFY");
+            OtpChallenge challenge = newChallenge("RESPONDER_VERIFY", responder.id, phone,
+                    "Your Cebu Emergency Finder verification code is ");
+            return challengeResponse(challenge, PhoneNumbers.mask(phone));
+        }
         if (!"APPROVED".equals(responder.approvalStatus)) {
             throw forbidden("Your responder account has not been approved.");
         }
-        expireChallenges(responder.id, "RESPONDER_LOGIN");
-        OtpChallenge challenge = newChallenge("RESPONDER_LOGIN", responder.id, phone,
-                "Your Cebu Emergency Finder sign-in code is ");
-        return challengeResponse(challenge, PhoneNumbers.mask(phone));
+        return Map.of("token", createSession("RESPONDER", responder.id),
+                "responder", responderView(responder));
     }
 
     @PostMapping("/auth/responders/login/verify")
@@ -277,6 +306,16 @@ class ApiController {
         incident.latitude = body.latitude();
         incident.longitude = body.longitude();
         incident.status = "OPEN";
+        // A direct call goes to the called responder if available; otherwise it stays open for the admin.
+        if (body.responderId() != null) {
+            responders.findById(body.responderId())
+                    .filter(r -> r.active && "APPROVED".equals(r.approvalStatus))
+                    .filter(r -> "AVAILABLE".equals(r.availability))
+                    .ifPresent(r -> {
+                        incident.assignedResponder = r;
+                        incident.status = "ASSIGNED";
+                    });
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(incidentView(incidents.save(incident)));
     }
 
@@ -433,7 +472,7 @@ class ApiController {
         responder.unitName = clean(body.unitName());
         responder.baseStation = clean(body.baseStation());
         responder.availability = body.availability() == null
-                ? "OFF_DUTY"
+                ? "BUSY"
                 : validateAvailability(body.availability());
         responder.approvalStatus = "APPROVED";
         responder.phoneVerified = responder.phone != null;
@@ -490,7 +529,7 @@ class ApiController {
         AdminUser admin = requireAdmin(request);
         Responder responder = responders.findById(id).orElseThrow(() -> notFound("Responder not found."));
         responder.active = false;
-        responder.availability = "OFF_DUTY";
+        responder.availability = "BUSY";
         revokeSessions("RESPONDER", responder.id);
         recordAudit(admin, "DEACTIVATE_RESPONDER", "RESPONDER", responder.id);
         return ResponseEntity.noContent().build();
@@ -504,7 +543,7 @@ class ApiController {
         if (responder.active)
             throw conflict("This responder account is already active.");
         responder.active = true;
-        responder.availability = "OFF_DUTY";
+        responder.availability = "BUSY";
         recordAudit(admin, "REACTIVATE_RESPONDER", "RESPONDER", responder.id);
         return responderView(responder);
     }
@@ -643,6 +682,7 @@ class ApiController {
         view.put("approvalStatus", responder.approvalStatus);
         view.put("rejectionReason", responder.rejectionReason);
         view.put("availability", responder.availability);
+        view.put("dutySince", responder.dutySince);
         view.put("active", responder.active);
         view.put("accountStatus", !responder.active ? "DEACTIVATED"
                 : "REJECTED".equals(responder.approvalStatus) ? "REJECTED"
@@ -679,8 +719,8 @@ class ApiController {
 
     private static String validateAvailability(String value) {
         String status = value.toUpperCase();
-        if (!Set.of("AVAILABLE", "BUSY", "BREAK", "OFF_DUTY").contains(status)) {
-            throw badRequest("Availability must be AVAILABLE, BUSY, BREAK, or OFF_DUTY.");
+        if (!Set.of("AVAILABLE", "BUSY").contains(status)) {
+            throw badRequest("Availability must be AVAILABLE or BUSY.");
         }
         return status;
     }
@@ -768,7 +808,8 @@ class ApiController {
             String requesterPhone,
             String priority,
             @DecimalMin("-90.0") @DecimalMax("90.0") Double latitude,
-            @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude) {
+            @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude,
+            Long responderId) {
     }
 
     record AvailabilityRequest(@NotBlank String availability) {

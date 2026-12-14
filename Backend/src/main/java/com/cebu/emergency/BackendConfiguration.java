@@ -126,7 +126,7 @@ class BackendConfiguration {
             }
             if (!responders.existsByPhone(normalizedPhone)) {
                 Responder demoResponder = sampleResponder(
-                    "Medical", "Development Responder", "Cebu City", "OFF_DUTY");
+                    "Medical", "Development Responder", "Cebu City", "BUSY");
                 demoResponder.phone = normalizedPhone;
                 demoResponder.passwordHash = passwordEncoder.encode(demoPassword);
                 demoResponder.phoneVerified = true;

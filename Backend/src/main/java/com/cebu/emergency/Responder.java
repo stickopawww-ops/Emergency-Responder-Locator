@@ -28,6 +28,16 @@ public class Responder {
     @Column(length = 240)
     String baseStation;
 
+    java.time.Instant dutySince;
+
+    // Tracks how long the responder has been Available.
+    @PrePersist
+    @PreUpdate
+    void trackDuty() {
+        if (!"AVAILABLE".equals(availability)) dutySince = null;
+        else if (dutySince == null) dutySince = java.time.Instant.now();
+    }
+
     @Column(nullable = false, length = 20)
     String approvalStatus = "PENDING";
 
@@ -35,7 +45,7 @@ public class Responder {
     String rejectionReason;
 
     @Column(nullable = false, length = 20)
-    String availability = "OFF_DUTY";
+    String availability = "BUSY";
 
     @Column(nullable = false)
     boolean phoneVerified;

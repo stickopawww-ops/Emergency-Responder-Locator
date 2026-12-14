@@ -69,7 +69,7 @@
     if (!unit && card.parentElement) { card = card.parentElement; unit = find(); }
     if (unit && window.EmergencyApi) {
       write("pendingReports", [...read("pendingReports"), {
-        clientId: EmergencyApi.getClientId(), category: unit.unitType,
+        clientId: EmergencyApi.getClientId(), responderId: unit.id, category: unit.unitType,
         description: "Citizen called " + nameOf(unit) + ".", priority: "HIGH",
         latitude: position ? position.latitude : null, longitude: position ? position.longitude : null }]);
       flush();
