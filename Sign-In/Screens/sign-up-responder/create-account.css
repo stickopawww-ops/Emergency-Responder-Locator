@@ -215,3 +215,67 @@ input:focus{
     color:#111;
     text-decoration:underline;
 }
+.otp-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.otp-modal[hidden] {
+    display: none;
+}
+
+.otp-card {
+    width: 100%;
+    max-width: 340px;
+    padding: 25px;
+    border-radius: 16px;
+    background: #F7F3FF;
+    text-align: center;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+}
+
+.otp-card h2 {
+    color: #0B0B4F;
+    font-size: 20px;
+    margin-bottom: 12px;
+}
+
+.otp-description {
+    font-size: 12px;
+    margin-bottom: 12px;
+}
+
+.display-otp {
+    padding: 15px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    background: white;
+    color: #11115B;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 7px;
+}
+
+.otp-note {
+    font-size: 10px;
+    color: #176b35;
+    margin-bottom: 20px;
+}
+
+#otpInput {
+    text-align: center;
+    font-size: 20px;
+    letter-spacing: 8px;
+}
+
+#otpMessage {
+    color: #b00020;
+    font-size: 11px;
+    margin-bottom: 8px;
+}

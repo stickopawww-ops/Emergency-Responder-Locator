@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
   <link rel="stylesheet" href="nearest-map.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
+<link rel="stylesheet" href="../app-shell.css">
 </head>
 <body>
   <div class="mobile-frame">
@@ -20,14 +21,11 @@
 
 
     <main class="content-area">
-      <p class="map-caption-top">Ginatilan - Ambulance</p>
 
     
       <div class="map-container" id="responderMap" aria-label="Map of Ginatilan, Cebu">
         <p class="map-location-feedback" id="mapLocationFeedback" aria-live="polite" hidden></p>
       </div>
-
-      <p class="map-caption-bottom">Estimated location (Ginatilan, Cebu)</p>
 
       <section class="responder-list" id="ambulanceList"></section>
     </main>
@@ -40,5 +38,6 @@
   <script src="../map-layer-config.js"></script>
   <script src="nearest-map.js"></script>
   <script type="module" src="ambulance.js"></script>
+<script src="../app-shell.js"></script>
 </body>
 </html>

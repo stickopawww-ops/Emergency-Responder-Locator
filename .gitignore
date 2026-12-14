@@ -10,6 +10,10 @@ Thumbs.db
 # Dependencies
 node_modules/
 *.db
+/AndroidApp/.gradle/
+/AndroidApp/local.properties
+/AndroidApp/**/build/
+/AndroidApp/.idea/
 
 # Environment variables
 .env
@@ -17,3 +21,6 @@ node_modules/
 
 # Logs
 npm-debug.log*
+emergency-db*
+build-log.txt
+settings.backup.json

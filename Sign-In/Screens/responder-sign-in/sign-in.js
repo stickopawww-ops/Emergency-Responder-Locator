@@ -54,18 +54,37 @@ signinForm.addEventListener("submit", async function(event) {
     message.textContent = "";
 
     try {
-        const result = await EmergencyApi.request("/api/auth/responders/login", {
+        const challenge = await EmergencyApi.request("/api/auth/responders/login", {
             method: "POST",
             auth: false,
             body: { phone: `+63${number}`, password: password.value }
         });
-        sessionStorage.setItem("responderAuthToken", result.token);
+        if (challenge.role === "ADMIN") {
+            sessionStorage.setItem("adminAuthToken", challenge.token);
+            window.location.href = "../../../Admin/live.html";
+            return;
+        }
+        if (challenge.token) {
+            const responder = challenge.responder;
+            sessionStorage.setItem("responderAuthToken", challenge.token);
+            localStorage.setItem("responderPhone", number);
+            localStorage.setItem("responderApprovalStatus", responder.approvalStatus.toLowerCase());
+            localStorage.setItem("responderUnitType", responder.unitType || "");
+            localStorage.setItem("responderUnitName", responder.unitName || "");
+            localStorage.setItem("responderBaseStation", responder.baseStation || "");
+            window.location.href = "../../../Responder today (avail, profile and history/responders(avail)/to.avail.html";
+            return;
+        }
+        // Sign-up not yet verified.
+        sessionStorage.setItem("responderChallengeId", challenge.challengeId);
+        if (challenge.developmentCode) {
+            sessionStorage.setItem("responderDevelopmentCode", challenge.developmentCode);
+        } else {
+            sessionStorage.removeItem("responderDevelopmentCode");
+        }
         localStorage.setItem("responderPhone", number);
-        localStorage.setItem("responderApprovalStatus", result.responder.approvalStatus.toLowerCase());
-        localStorage.setItem("responderUnitType", result.responder.unitType || "");
-        localStorage.setItem("responderUnitName", result.responder.unitName || "");
-        localStorage.setItem("responderBaseStation", result.responder.baseStation || "");
-        window.location.href = "../../../Responder today (avail, profile and history/responders(avail)/to.avail.html";
+        localStorage.setItem("responderVerificationPurpose", "signup");
+        window.location.href = "../verification/verification.html";
     } catch (error) {
         message.style.color = "red";
         message.textContent = error.message;

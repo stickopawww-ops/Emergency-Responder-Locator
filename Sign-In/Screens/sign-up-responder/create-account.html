@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="create-account.css">
     <link rel="stylesheet" href="../auth-layout.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../app-shell.css">
 </head>
 
 <body>
@@ -52,6 +53,7 @@
             <button type="button">Fire Truck</button>
             <button type="button">Tanod</button>
             <button type="button">Police</button>
+            <button type="button">Cebeco</button>
         </div>
 
 
@@ -95,8 +97,39 @@
     </button>
     <p id="signupMessage" role="status" aria-live="polite"></p>
     </form>
+    <!-- Development OTP Popup -->
+    <div id="otpModal" class="otp-modal" hidden>
+        <div class="otp-card">
+           <h2>Phone Verification</h2>
 
+           <p class="otp-description">
+            Your development verification code is:
+           </p>
 
+           <div id="displayOtp" class="display-otp">
+            000000
+           </div>
+
+           <p class="otp-note">
+            Development mode only. No SMS was sent.
+           </p>
+
+           <label for="otpInput">Enter 6-digit verification code</label>
+           <input
+              id="otpInput"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="Enter code"
+            required>
+
+           <p id="otpMessage" role="status"></p>
+
+          <button id="verifyOtpButton" class="main-btn" type="button">
+             Verify Code
+          </button>
+        </div>
+    </div>
     <p class="terms">
         We will text a code to verify your number
     </p>
@@ -112,5 +145,6 @@
 <script src="../password-utils.js"></script>
 <script src="create-account.js"></script>
 
+<script src="../../../app-shell.js"></script>
 </body>
 </html>

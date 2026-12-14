@@ -60,8 +60,8 @@ class BackendConfiguration {
 
     @Bean
     @Profile("dev")
-    SmsDelivery consoleSmsDelivery() {
-        return (phone, message) -> System.out.printf("SMS to %s: %s%n", phone, message);
+    SmsDelivery developmentSmsDelivery() {
+        return (phone, message) -> {};
     }
 
     @Bean
@@ -136,7 +136,7 @@ class BackendConfiguration {
             }
             if (!responders.existsByPhone(normalizedPhone)) {
                 Responder demoResponder = sampleResponder(
-                    "Medical", "Development Responder", "Cebu City", "OFF_DUTY");
+                    "Medical", "Development Responder", "Cebu City", "BUSY");
                 demoResponder.phone = normalizedPhone;
                 demoResponder.passwordHash = passwordEncoder.encode(demoPassword);
                 demoResponder.phoneVerified = true;

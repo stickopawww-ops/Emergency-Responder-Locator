@@ -14,12 +14,11 @@ const locationSaveButton = document.getElementById("locationSaveButton");
 const locationClearButton = document.getElementById("locationClearButton");
 
 if (!sessionStorage.getItem("adminAuthToken")) {
-  window.location.replace("admin-signin.html");
+  window.location.replace("../Sign-In/Screens/responder-sign-in/sign-in.html");
 }
 
 function matchesFilter(responder) {
   if (currentFilter === "All") return true;
-  if (currentFilter === "Off") return responder.availability === "OFF_DUTY";
   return responder.availability === currentFilter.toUpperCase();
 }
 
@@ -60,7 +59,7 @@ async function render() {
       location.textContent = `${responder.unitType || "Responder"} · ${responder.baseStation || "No base station"}`;
 
       const badge = document.createElement("span");
-      const availability = responder.availability || "OFF_DUTY";
+      const availability = responder.availability || "BUSY";
       badge.className = `badge ${availability.toLowerCase()}`;
       badge.textContent = availability.replace("_", " ");
       const accountStatus = document.createElement("span");
@@ -275,7 +274,7 @@ async function addResponder() {
         baseStation,
         latitude,
         longitude,
-        availability: "OFF_DUTY"
+        availability: "BUSY"
       }
     });
 

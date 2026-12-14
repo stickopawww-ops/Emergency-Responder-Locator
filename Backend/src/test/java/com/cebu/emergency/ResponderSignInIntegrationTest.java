@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -54,17 +55,18 @@ class ResponderSignInIntegrationTest {
                     {"phone":"9991112222","password":"ResponderDemo2026!"}
                     """))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.responder.phone").value("+639991112222"))
-            .andExpect(jsonPath("$.responder.approvalStatus").value("APPROVED"))
+            .andExpect(jsonPath("$.token").isNotEmpty())
+            .andExpect(jsonPath("$.challengeId").doesNotExist())
             .andReturn()
             .getResponse()
             .getContentAsString();
-        String token = objectMapper.readTree(response).path("token").asText();
 
+        String token = objectMapper.readTree(response).path("token").asText();
         mockMvc.perform(get("/api/responder/me")
                 .header("Authorization", "Bearer " + token))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.phone").value("+639991112222"));
+            .andExpect(jsonPath("$.phone").value("+639991112222"))
+            .andExpect(jsonPath("$.approvalStatus").value("APPROVED"));
     }
 
     @Test
@@ -80,16 +82,7 @@ class ResponderSignInIntegrationTest {
 
     @Test
     void approvedResponderCanSubmitAndReadOnlyTheirGpsHistory() throws Exception {
-        String loginResponse = mockMvc.perform(post("/api/auth/responders/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"phone":"9991112222","password":"ResponderDemo2026!"}
-                    """))
-            .andExpect(status().isOk())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
-        var login = objectMapper.readTree(loginResponse);
+        JsonNode login = authenticatedResponderLogin();
         String token = login.path("token").asText();
         long workerId = login.path("responder").path("id").asLong();
         String timestamp = Instant.now().minusSeconds(10).toString();
@@ -148,16 +141,7 @@ class ResponderSignInIntegrationTest {
 
     @Test
     void responderCannotSubmitGpsForAnotherWorker() throws Exception {
-        String loginResponse = mockMvc.perform(post("/api/auth/responders/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"phone":"9991112222","password":"ResponderDemo2026!"}
-                    """))
-            .andExpect(status().isOk())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
-        var login = objectMapper.readTree(loginResponse);
+        JsonNode login = authenticatedResponderLogin();
         String token = login.path("token").asText();
         long workerId = login.path("responder").path("id").asLong();
         String batch = objectMapper.writeValueAsString(Map.of(
@@ -181,16 +165,7 @@ class ResponderSignInIntegrationTest {
     @Test
     @Transactional
     void approvedResponderCanUploadOfflineTrackingIdempotently() throws Exception {
-        String loginResponse = mockMvc.perform(post("/api/auth/responders/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"phone":"9991112222","password":"ResponderDemo2026!"}
-                    """))
-            .andExpect(status().isOk())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
-        var login = objectMapper.readTree(loginResponse);
+        JsonNode login = authenticatedResponderLogin();
         String token = login.path("token").asText();
         long workerId = login.path("responder").path("id").asLong();
         String clientId = java.util.UUID.randomUUID().toString();
@@ -246,16 +221,7 @@ class ResponderSignInIntegrationTest {
     @Test
     @Transactional
     void gpsBatchEndpointAcknowledgesRetriesWithoutCreatingAnotherRow() throws Exception {
-        String loginResponse = mockMvc.perform(post("/api/auth/responders/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                    {"phone":"9991112222","password":"ResponderDemo2026!"}
-                    """))
-            .andExpect(status().isOk())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
-        var login = objectMapper.readTree(loginResponse);
+        JsonNode login = authenticatedResponderLogin();
         String token = login.path("token").asText();
         long responderId = login.path("responder").path("id").asLong();
         String id = java.util.UUID.randomUUID().toString();
@@ -290,5 +256,31 @@ class ResponderSignInIntegrationTest {
             .andExpect(jsonPath("$.duplicateIds[0]").value(id));
 
         assertEquals(1, workerGpsRecords.findAllByClientIdIn(List.of(id)).size());
+    }
+
+    private JsonNode authenticatedResponderLogin() throws Exception {
+        String response = mockMvc.perform(post("/api/auth/responders/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"phone":"9991112222","password":"ResponderDemo2026!"}
+                    """))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        JsonNode login = objectMapper.readTree(response);
+        if (!login.hasNonNull("challengeId")) return login;
+
+        String verifiedResponse = mockMvc.perform(post("/api/auth/responders/login/verify")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of(
+                    "challengeId", login.path("challengeId").asText(),
+                    "code", login.path("developmentCode").asText()
+                ))))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        return objectMapper.readTree(verifiedResponse);
     }
 }

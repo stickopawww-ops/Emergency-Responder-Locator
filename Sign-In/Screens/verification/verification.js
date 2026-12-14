@@ -2,15 +2,20 @@ const inputs = document.querySelectorAll(".otp input");
 const message = document.getElementById("message");
 const phoneNumber = localStorage.getItem("responderPhone");
 const verificationPurpose = localStorage.getItem("responderVerificationPurpose");
-const challengeId = sessionStorage.getItem("responderChallengeId");
+let challengeId = sessionStorage.getItem("responderChallengeId");
+const developmentCode = sessionStorage.getItem("responderDevelopmentCode");
 
-if (!phoneNumber || !challengeId || !["signup", "password-reset"].includes(verificationPurpose)) {
+if (!phoneNumber || !challengeId || !["signup", "signin", "password-reset"].includes(verificationPurpose)) {
     window.location.replace("../responder-sign-in/sign-in.html");
 } else {
     document.getElementById("phoneNumber").textContent = `+63 ${phoneNumber}`;
-    if (verificationPurpose === "password-reset") {
-        document.getElementById("verificationPrompt").textContent =
-            "Enter the 6-digit code sent to";
+    document.getElementById("verificationPrompt").textContent = developmentCode
+        ? "Enter the 6-digit development code for"
+        : "Enter the 6-digit code sent to";
+    if (developmentCode) {
+        const notice = document.getElementById("developmentCodeNotice");
+        notice.textContent = `Development code: ${developmentCode}. No SMS was sent.`;
+        notice.hidden = false;
     }
 }
 
@@ -60,7 +65,11 @@ document.querySelector(".otp").addEventListener("paste", (event) => {
 document.querySelector(".back").addEventListener("click", () => {
     const destination = verificationPurpose === "password-reset"
         ? "../forgot-password/forgot-password.html"
-        : "../sign-up-responder/create-account.html";
+        : verificationPurpose === "signin"
+            ? "../responder-sign-in/sign-in.html"
+            : "../sign-up-responder/create-account.html";
+    sessionStorage.removeItem("responderChallengeId");
+    sessionStorage.removeItem("responderDevelopmentCode");
     window.location.href = destination;
 });
 
@@ -83,7 +92,24 @@ document.querySelector(".verify").onclick = async () => {
             });
             sessionStorage.setItem("responderResetToken", result.resetToken);
             localStorage.setItem("responderVerified", "true");
+            sessionStorage.removeItem("responderChallengeId");
+            sessionStorage.removeItem("responderDevelopmentCode");
             window.location.href = "../new-password/new-password.html";
+        } else if (verificationPurpose === "signin") {
+            const result = await EmergencyApi.request("/api/auth/responders/login/verify", {
+                method: "POST",
+                auth: false,
+                body: { challengeId, code }
+            });
+            sessionStorage.setItem("responderAuthToken", result.token);
+            localStorage.setItem("responderApprovalStatus", result.responder.approvalStatus.toLowerCase());
+            localStorage.setItem("responderUnitType", result.responder.unitType || "");
+            localStorage.setItem("responderUnitName", result.responder.unitName || "");
+            localStorage.setItem("responderBaseStation", result.responder.baseStation || "");
+            sessionStorage.removeItem("responderChallengeId");
+            sessionStorage.removeItem("responderDevelopmentCode");
+            localStorage.removeItem("responderVerificationPurpose");
+            window.location.href = "../../../Responder today (avail, profile and history/responders(avail)/to.avail.html";
         } else {
             const result = await EmergencyApi.request("/api/auth/responders/verify", {
                 method: "POST",
@@ -94,45 +120,52 @@ document.querySelector(".verify").onclick = async () => {
             localStorage.setItem("responderVerified", "true");
             localStorage.setItem("responderApprovalStatus", result.responder.approvalStatus.toLowerCase());
             sessionStorage.removeItem("responderChallengeId");
+            sessionStorage.removeItem("responderDevelopmentCode");
             localStorage.removeItem("responderVerificationPurpose");
             window.location.href = "../approval-status/approval-status.html";
         }
     } catch (error) {
         message.textContent = error.message;
     }
-    async function loginUser() {
-
-    const email = document.getElementById("email").value;
-    const password = document.getElementById("password").value;
-
-    try {
-
-        const response = await fetch(
-            "http://localhost:8080/api/auth/login",
-            {
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-                    email: email,
-                    password: password
-                })
-            }
-        );
-
-        const result = await response.text();
-
-        alert(result);
-
-    } catch (error) {
-
-        console.error("Connection error:", error);
-        alert("Cannot connect to the backend.");
-
-    }
-}
-
 };
+
+// Resend code, with a 60-second wait between requests.
+(function () {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.style.cssText = "display:block;margin:12px auto;background:none;border:0;font:600 14px Arial,sans-serif;color:#563078;text-decoration:underline";
+    document.querySelector(".verify").after(button);
+
+    function wait(seconds) {
+        button.disabled = seconds > 0;
+        button.textContent = seconds > 0 ? `Resend code in ${seconds}s` : "Resend code";
+        if (seconds > 0) setTimeout(() => wait(seconds - 1), 1000);
+    }
+
+    button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+            const result = await EmergencyApi.request("/api/auth/responders/resend", {
+                method: "POST",
+                auth: false,
+                body: { challengeId }
+            });
+            challengeId = result.challengeId;
+            sessionStorage.setItem("responderChallengeId", challengeId);
+            if (result.developmentCode) {
+                sessionStorage.setItem("responderDevelopmentCode", result.developmentCode);
+                const notice = document.getElementById("developmentCodeNotice");
+                notice.textContent = `Development code: ${result.developmentCode}. No SMS was sent.`;
+                notice.hidden = false;
+            }
+            inputs.forEach((input) => { input.value = ""; });
+            message.textContent = "A new code was requested.";
+            wait(60);
+        } catch (error) {
+            message.textContent = error.message;
+            button.disabled = false;
+        }
+    });
+
+    wait(60);
+})();

@@ -22,6 +22,14 @@
     border-color: #168bff;
 }
 
+.development-code {
+    margin: 12px 0;
+    color: #176b35;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+}
+
 #message {
     min-height: 18px;
     margin-top: 10px;

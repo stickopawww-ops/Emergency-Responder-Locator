@@ -45,6 +45,11 @@ form.addEventListener("submit", async (event) => {
             body: { phone: `+63${phoneNumber}` }
         });
         sessionStorage.setItem("responderChallengeId", challenge.challengeId);
+        if (challenge.developmentCode) {
+            sessionStorage.setItem("responderDevelopmentCode", challenge.developmentCode);
+        } else {
+            sessionStorage.removeItem("responderDevelopmentCode");
+        }
         localStorage.setItem("responderPhone", phoneNumber);
         localStorage.setItem("responderVerificationPurpose", "password-reset");
         localStorage.removeItem("responderVerified");

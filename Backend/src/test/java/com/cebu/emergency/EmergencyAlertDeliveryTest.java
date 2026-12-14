@@ -20,6 +20,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.core.env.StandardEnvironment;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
@@ -49,7 +50,7 @@ class EmergencyAlertDeliveryTest {
     void setUp() {
         controller = new ApiController(
             responders, incidents, acknowledgements, workerGpsRecords, admins, sessions, challenges,
-            auditEvents, passwords, sms, eventPublisher);
+            auditEvents, passwords, sms, eventPublisher, new StandardEnvironment());
     }
 
     @Test

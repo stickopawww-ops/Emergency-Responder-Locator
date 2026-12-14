@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css" />
   <script src="../api-client.js" defer></script>
   <script src="citizen.js" defer></script>
-  <script src="citizen-gps.js" defer></script>
+<link rel="stylesheet" href="../app-shell.css">
 </head>
 <body>
   <div class="phone">
@@ -30,13 +30,6 @@
         <path d="M16 16L21 21"></path>
       </svg>
       <input type="text" placeholder="Search" />
-      <button class="mic-btn" aria-label="Voice Search">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 15a3 3 0 0 0 3-3V7a3 3 0 1 0-6 0v5a3 3 0 0 0 3 3z"></path>
-          <path d="M19 11a7 7 0 0 1-14 0"></path>
-          <path d="M12 18v3"></path>
-        </svg>
-      </button>
     </div>
 
     <section class="citizen-gps-panel" aria-labelledby="citizenGpsTitle">
@@ -84,7 +77,7 @@
         </div>
         <div class="card-text">
           <h3>Ambulance</h3>
-          <span>1 available</span>
+          <span data-count="ambulance|medical">Checking...</span>
         </div>
       </a>
 
@@ -95,7 +88,7 @@
   </div>
   <div class="card-text">
     <h3>Fire Station</h3>
-    <span>2 available</span>
+    <span data-count="fire">Checking...</span>
   </div>
 </a>
 
@@ -106,7 +99,7 @@
   </div>
   <div class="card-text">
     <h3>Barangay Tanod</h3>
-    <span>1 available</span>
+    <span data-count="tanod">Checking...</span>
   </div>
 </a>
 
@@ -118,7 +111,7 @@
   </div>
   <div class="card-text">
     <h3>Police</h3>
-    <span>1 available</span>
+    <span data-count="police">Checking...</span>
   </div>
 </a>
 
@@ -183,5 +176,6 @@
       </a>
     </nav>
   </div>
+<script src="../app-shell.js"></script>
 </body>
 </html>

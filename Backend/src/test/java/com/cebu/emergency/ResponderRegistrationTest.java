@@ -24,6 +24,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -43,6 +45,7 @@ class ResponderRegistrationTest {
     @Mock private PasswordEncoder passwords;
     @Mock private SmsDelivery sms;
     @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private Environment environment;
 
     private ApiController controller;
 
@@ -50,7 +53,7 @@ class ResponderRegistrationTest {
     void setUp() {
         controller = new ApiController(
             responders, incidents, acknowledgements, workerGpsRecords, admins, sessions, challenges,
-            auditEvents, passwords, sms, eventPublisher);
+            auditEvents, passwords, sms, eventPublisher, environment);
     }
 
     @Test
@@ -67,6 +70,7 @@ class ResponderRegistrationTest {
         oldChallenge.expiresAt = Instant.now().plusSeconds(300);
 
         when(responders.findByPhone(PHONE)).thenReturn(Optional.of(rejected));
+        when(environment.acceptsProfiles(any(Profiles.class))).thenReturn(false);
         when(passwords.encode(anyString())).thenAnswer(invocation -> "hashed:" + invocation.getArgument(0));
         when(challenges.findBySubjectIdAndPurpose(42L, "RESPONDER_VERIFY"))
             .thenReturn(List.of(oldChallenge));
@@ -119,6 +123,8 @@ class ResponderRegistrationTest {
         responder.unitName = "Ginatilan Police";
         responder.approvalStatus = "APPROVED";
         responder.availability = "AVAILABLE";
+        responder.phoneVerified = true;
+        responder.passwordHash = "hashed-password";
         responder.active = true;
         responder.latitude = 9.5699;
         responder.longitude = 123.3124;

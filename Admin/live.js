@@ -1,13 +1,12 @@
 const allActive = document.getElementById("allActive");
 const unassigned = document.getElementById("unassigned");
 const incidentContainer = document.querySelector(".incident-container");
-const alertAll = document.getElementById("alertAll");
 const navItems = document.querySelectorAll(".nav-item");
 const statValues = document.querySelectorAll(".stat-card h2");
 let activeFilter = "all";
 
 if (!sessionStorage.getItem("adminAuthToken")) {
-    window.location.replace("admin-signin.html");
+    window.location.replace("../Sign-In/Screens/responder-sign-in/sign-in.html");
 }
 
 async function loadDashboard() {
@@ -72,6 +71,15 @@ function renderIncidents(incidents) {
             : "Unassigned";
         tags.append(priority, assignment);
         details.append(title, location, tags);
+        if (incident.latitude != null && incident.longitude != null) {
+        const map = document.createElement("a");
+        map.href = `https://www.google.com/maps/dir/?api=1&destination=${incident.latitude},${incident.longitude}`;
+        map.target = "_blank";
+        map.rel = "noopener";
+        map.textContent = "Open caller location";
+        map.style.cssText = "display:block;margin-top:8px;font-weight:600";
+        details.append(map);
+      }
 
         const button = document.createElement("button");
         button.className = "assign-button";
@@ -112,9 +120,6 @@ unassigned.addEventListener("click", () => {
     loadDashboard();
 });
 
-alertAll.addEventListener("click", () => {
-    window.alert("Alert delivery is not configured. No units were contacted.");
-});
 
 navItems.forEach((item) => {
     item.addEventListener("click", () => {

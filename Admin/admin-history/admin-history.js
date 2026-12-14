@@ -1,14 +1,5 @@
-const incidents = [
-  { title: "Kitchen Fire", place: "Brgy. Mabolo - 13:20 - Fire Truck 1", status: "Resolved", priority: "High Priority", type: "available" },
-  { title: "Kitchen Fire", place: "Brgy. Mabolo - 13:20 - Fire Truck 1", status: "Resolved", priority: "Med Priority", type: "available" },
-  { title: "Kitchen Fire", place: "Brgy. Mabolo - 13:20 - Fire Truck 1", status: "Resolved", priority: "Med Priority", type: "available" },
-  { title: "Prank call", place: "Brgy. Mabolo - 12:30 - Fire Truck 1", status: "False Alarm", priority: "Med Priority", type: "busy" },
-];
-
-const activities = [
-  { text: "SOS Received: chest pain, adult male", time: "12:20 Rosa Villanueva" },
-  { text: "Rosa sign in", time: "12:20 Rosa Villanueva" },
-];
+let incidents = [];
+let activities = [];
 
 let currentFilter = "all";
 let currentTab = "incident";
@@ -66,3 +57,20 @@ document.getElementById("exportBtn").onclick = () => {
 };
 
 render();
+const clean = (value) => String(value || "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+(async function () {
+  try {
+    const [records, events] = await Promise.all([
+      EmergencyApi.request("/api/admin/incidents", { role: "admin" }),
+      EmergencyApi.request("/api/admin/activity", { role: "admin" })
+    ]);
+    incidents = records.map((r) => ({
+      title: clean(r.category), place: clean(`${r.description || "No details"} - ${new Date(r.createdAt).toLocaleString()}`),
+      status: clean(r.status), priority: clean(r.priority), type: r.status === "RESOLVED" ? "available" : "busy"
+    }));
+    activities = events.map((e) => ({ text: clean(`${e.action} (${e.entityType})`), time: new Date(e.createdAt).toLocaleString() }));
+    render();
+  } catch (error) {
+    alert(error.message);
+  }
+})();

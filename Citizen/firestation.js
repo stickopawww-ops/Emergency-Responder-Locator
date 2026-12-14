@@ -13,10 +13,8 @@ async function loadFireStations() {
   stationList.textContent = "Loading fire stations...";
 
   try {
-    const responders = await EmergencyApi.request("/api/responders", { auth: false });
-    const stations = responders.filter(
-      (responder) => NearestMap.categoryOf(responder) === "fire"
-    );
+    const stations = (await EmergencyApi.request("/api/responders", { auth: false }))
+      .filter((unit) => /fire/i.test(unit.unitType || ""));
 
     if (!Array.isArray(stations) || stations.length === 0) {
       stationList.textContent =

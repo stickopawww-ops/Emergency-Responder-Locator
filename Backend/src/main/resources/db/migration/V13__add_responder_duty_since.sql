@@ -1,0 +1,1 @@
+ALTER TABLE responders ADD COLUMN duty_since TIMESTAMP WITH TIME ZONE;

@@ -1,7 +1,7 @@
 const routes = {
     citizen: "../../../Citizen/citizen.html",
     responder: "../responder-sign-in/sign-in.html",
-    admin: "../../../Admin/admin-signin.html"
+    admin: "../responder-sign-in/sign-in.html"
 };
 
 document.querySelectorAll(".card").forEach((card) => {

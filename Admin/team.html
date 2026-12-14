@@ -6,6 +6,7 @@
 <title>Team - Cebu City Dispatch</title>
 <link rel="stylesheet" href="../Citizen/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="team.css">
+<link rel="stylesheet" href="../app-shell.css">
 </head>
 <body>
 <div class="phone">
@@ -23,16 +24,15 @@
     <button class="filter active" onclick="filterTeam('All', this)">All</button>
     <button class="filter" onclick="filterTeam('Available', this)">Available</button>
     <button class="filter" onclick="filterTeam('Busy', this)">Busy</button>
-    <button class="filter" onclick="filterTeam('Off', this)">Off</button>
   </div>
 
   <div id="teamList"></div>
 
   <div class="bottom-nav">
-    <a href="../Admin(Responder)/map.html">Live <span class="notif">1</span></a>
+    <a href="live.html">Live</a>
     <a href="../Admin(Responder)/map.html">Map</a>
-    <a href="../Admin(Responder)/approval.html">Approval <span class="notif">3</span></a>
-    <a href="#" class="active">Team</a>
+    <a href="approval.html">Approval</a>
+    <a href="team.html" class="active">Team</a>
   </div>
 </div>
 <dialog id="locationDialog" aria-labelledby="locationPickerTitle">
@@ -53,5 +53,6 @@
 <script src="../map-layer-config.js"></script>
 <script src="../api-client.js"></script>
 <script src="team.js"></script>
+<script src="../app-shell.js"></script>
 </body>
 </html>

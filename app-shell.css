@@ -1,0 +1,21 @@
+/* Shared phone frame, alignment and navigation for every screen. Loaded last. */
+html{height:100%;background:#e5e5e5!important;margin:0!important;padding:0!important;overflow:hidden!important}
+body{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:412px!important;height:100vh!important;height:100dvh!important;min-height:0!important;margin:0 auto!important;padding:0!important;overflow-x:hidden!important;overflow-y:auto!important;background:#f7f3ff!important;font-family:Arial,Helvetica,sans-serif!important}
+body>.phone,body>.container,body>.app-container,body>.mobile-frame,body>.responders-frame,body>.log-frame{box-sizing:border-box!important;width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#f7f3ff!important;overflow-y:auto!important}
+.bottom-nav,.nav{display:none!important}
+body.has-nav{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
+.app-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:412px;height:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;display:flex;background:#fff;border-top:1px solid #d9d4e2;z-index:50}
+.app-nav a{flex:1;display:flex;align-items:center;justify-content:center;font:600 13px Arial,sans-serif;color:#64616e;text-decoration:none;border-top:3px solid transparent}
+.app-nav a[aria-current]{color:#14124f;border-top-color:#563078}
+/* Admin screens */
+body.is-admin>.phone,body.is-admin>.app-container,body.is-admin:not(:has(>.phone,>.container,>.app-container)){padding:20px 16px!important}
+body.is-admin .dashboard{padding:0!important}
+body.is-admin .top{margin:0 0 16px!important;padding:0!important}
+body.is-admin h1{font-size:26px!important;line-height:1.2!important;color:#14124f!important}
+body.is-admin .card,body.is-admin .incident-card,body.is-admin .activity-item{box-sizing:border-box;width:100%;margin:0 0 12px!important;padding:14px!important;background:#fff!important;border:1px solid #d9d4e2!important;border-radius:14px!important}
+body.is-admin .card p{margin:4px 0 10px!important}
+body.is-admin .card .btn{width:auto!important;margin:10px 8px 0 0!important;padding:10px 18px!important}
+body.is-admin .badge{margin-right:6px}
+body.is-admin #unitList>p{background:#fff;border:1px solid #d9d4e2;border-radius:14px;padding:14px;margin:0 0 12px}
+.help-box p{box-sizing:border-box!important;max-width:100%!important;width:auto!important;white-space:normal!important;overflow-wrap:anywhere}
+.help-box{width:auto!important;left:26px!important;right:26px!important}

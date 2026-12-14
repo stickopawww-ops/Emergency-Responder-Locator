@@ -84,6 +84,15 @@
       status.className = `badge ${incident.status.toLowerCase()}`;
       status.textContent = incident.status;
       card.append(title, description, status);
+      if (incident.latitude != null && incident.longitude != null) {
+        const map = document.createElement("a");
+        map.href = `https://www.google.com/maps/dir/?api=1&destination=${incident.latitude},${incident.longitude}`;
+        map.target = "_blank";
+        map.rel = "noopener";
+        map.textContent = "Open caller location";
+        map.style.cssText = "display:block;margin-top:8px;font-weight:600";
+        card.append(map);
+      }
       if (!historyMode && incident.status === "ASSIGNED") {
         const resolve = document.createElement("button");
         resolve.type = "button";
@@ -181,8 +190,16 @@
       const todayCount = incidents.filter((incident) => new Date(incident.createdAt).toDateString() === today).length;
       const stats = document.querySelectorAll(".stat b");
       if (stats[0]) stats[0].textContent = String(todayCount);
-      if (stats[1]) stats[1].textContent = "—";
-      if (stats[2]) stats[2].textContent = "—";
+      // Average minutes from report to resolved.
+      const resolved = incidents.filter((incident) => incident.status === "RESOLVED");
+      if (stats[1]) stats[1].textContent = resolved.length
+        ? String(Math.round(resolved.reduce((sum, i) => sum + (new Date(i.updatedAt) - new Date(i.createdAt)), 0)
+          / resolved.length / 60000))
+        : "—";
+      if (stats[2]) {
+        const minutes = profile.dutySince ? Math.max(0, Math.floor((Date.now() - new Date(profile.dutySince)) / 60000)) : null;
+        stats[2].textContent = minutes === null ? "—" : `${Math.floor(minutes / 60)}h ${minutes % 60}min`;
+      }
 
       const historyList = document.getElementById("incidentList");
       if (historyList) {
