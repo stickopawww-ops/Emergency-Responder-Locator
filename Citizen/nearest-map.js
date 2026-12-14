@@ -27,17 +27,15 @@
   let openStreetMapLayer;
   let offlineStreetLayer;
   let satelliteLayer;
+  let streetMapLayer;
+  let activeStreetTileLayer;
   let currentBaseLayer;
   let layerNoticeElement;
   let connectionStatusElement;
   let gpsStatusElement;
-  let prepareMapButton;
-  let recenterControlButton;
-  let followControlButton;
   let userPosition;
   let followMode = true;
   let watchId;
-  let locationPermissionDenied = false;
   let selectedId;
 
   function categoryOf(responder) {
@@ -90,11 +88,21 @@
 
   function handleSatelliteTileError() {
     if (!navigator.onLine) {
-      activateBaseLayer(offlineStreetLayer);
+      setStreetTileLayer(offlineStreetLayer);
+      activateBaseLayer(streetMapLayer);
       setLayerNotice("Satellite imagery is unavailable offline. Showing the bundled Ginatilan street map.");
       return;
     }
     setLayerNotice("Satellite imagery is temporarily unavailable.");
+  }
+
+  function setStreetTileLayer(layer) {
+    if (activeStreetTileLayer === layer) return;
+    if (activeStreetTileLayer && streetMapLayer.hasLayer(activeStreetTileLayer)) {
+      streetMapLayer.removeLayer(activeStreetTileLayer);
+    }
+    activeStreetTileLayer = layer;
+    streetMapLayer.addLayer(layer);
   }
 
   function activateBaseLayer(layer) {
@@ -110,105 +118,26 @@
   function updateConnectionStatus() {
     if (!connectionStatusElement) return;
     const online = navigator.onLine;
-    connectionStatusElement.textContent = online
-      ? currentBaseLayer === offlineStreetLayer
-        ? "ONLINE · bundled map (tile service unavailable)"
-        : "ONLINE · OpenStreetMap"
-      : "OFFLINE · bundled map";
+    connectionStatusElement.textContent = currentBaseLayer === satelliteLayer
+      ? online ? "ONLINE · Satellite Map" : "OFFLINE · Satellite imagery may be unavailable"
+      : online
+        ? activeStreetTileLayer === offlineStreetLayer
+          ? "ONLINE · bundled map (tile service unavailable)"
+          : "ONLINE · OpenStreetMap"
+        : "OFFLINE · bundled map";
     connectionStatusElement.dataset.online = String(online);
   }
 
   function selectAutomaticBasemap() {
     if (navigator.onLine) {
-      activateBaseLayer(openStreetMapLayer);
+      setStreetTileLayer(openStreetMapLayer);
+      activateBaseLayer(streetMapLayer);
       setLayerNotice("");
     } else {
-      activateBaseLayer(offlineStreetLayer);
+      setStreetTileLayer(offlineStreetLayer);
+      activateBaseLayer(streetMapLayer);
       setLayerNotice("Offline mode · bundled Ginatilan street map is active.");
     }
-  }
-
-  async function prepareOfflineMap() {
-    if (!("serviceWorker" in navigator)) {
-      setLayerNotice("Offline map preparation requires a browser with service worker support.");
-      return;
-    }
-    prepareMapButton.disabled = true;
-    prepareMapButton.textContent = "Preparing…";
-    try {
-      const registration = await navigator.serviceWorker.ready;
-      const worker = registration.active || navigator.serviceWorker.controller;
-      if (!worker) throw new Error("Offline map service worker is not active.");
-      worker.postMessage({ type: "PREPARE_OFFLINE_MAP" });
-      setLayerNotice("Preparing bundled Ginatilan map tiles for offline use…");
-    } catch (error) {
-      console.error("Offline map preparation could not start:", error);
-      setLayerNotice("Offline map preparation could not start. Reload the map and try again.");
-      prepareMapButton.disabled = false;
-      prepareMapButton.textContent = "Prepare offline map";
-    }
-  }
-
-  function addMapSizeControl(mapElement) {
-    let displayState = "normal";
-    let maximizeButton;
-    let minimizeButton;
-    let restoreButton;
-    const control = L.control({ position: "topright" });
-
-    function invalidateMapSize() {
-      window.requestAnimationFrame(() => map.invalidateSize());
-      window.setTimeout(() => map.invalidateSize(), 250);
-    }
-
-    function setDisplayState(nextState) {
-      displayState = nextState;
-      mapElement.classList.toggle("map-is-maximized", nextState === "maximized");
-      mapElement.classList.toggle("map-is-minimized", nextState === "minimized");
-      document.body.classList.toggle("map-size-panel-open", nextState !== "normal");
-      document.body.classList.toggle("map-size-panel-maximized", nextState === "maximized");
-      maximizeButton.hidden = nextState === "maximized";
-      minimizeButton.hidden = nextState !== "maximized";
-      restoreButton.hidden = nextState === "normal";
-      invalidateMapSize();
-    }
-
-    control.onAdd = () => {
-      const container = L.DomUtil.create("div", "leaflet-bar map-size-control");
-      const createButton = (label, text, action) => {
-        const button = L.DomUtil.create("button", "map-size-button", container);
-        button.type = "button";
-        button.textContent = text;
-        button.setAttribute("aria-label", label);
-        button.title = label;
-        button.addEventListener("click", action);
-        return button;
-      };
-
-      maximizeButton = createButton("Maximize map", "⛶", () => setDisplayState("maximized"));
-      minimizeButton = createButton("Minimize map", "−", () => setDisplayState("minimized"));
-      restoreButton = createButton("Restore map size", "↙", () => setDisplayState("normal"));
-      minimizeButton.hidden = true;
-      restoreButton.hidden = true;
-      L.DomEvent.disableClickPropagation(container);
-      L.DomEvent.disableScrollPropagation(container);
-      return container;
-    };
-
-    control.addTo(map);
-    mapElement.addEventListener("transitionend", (event) => {
-      if (event.target === mapElement) map.invalidateSize();
-    });
-    window.addEventListener("resize", () => {
-      if (displayState !== "normal") invalidateMapSize();
-    });
-    window.addEventListener("orientationchange", invalidateMapSize);
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener("resize", invalidateMapSize);
-    }
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && displayState !== "normal") setDisplayState("normal");
-    });
   }
 
   function haversineDistanceKm(from, to) {
@@ -297,23 +226,8 @@
     });
   }
 
-  function centerOnUser() {
-    if (!userPosition) {
-      setLocationStatus(locationPermissionDenied
-        ? "Location access is blocked. Enable it in browser settings."
-        : "Waiting for a GPS location fix...");
-      return;
-    }
-    setFollowMode(true);
-    map.setView([userPosition.latitude, userPosition.longitude], map.getZoom(), { animate: false });
-  }
-
   function setFollowMode(enabled) {
     followMode = enabled;
-    if (followControlButton) {
-      followControlButton.textContent = `Follow: ${followMode ? "On" : "Off"}`;
-      followControlButton.setAttribute("aria-pressed", String(followMode));
-    }
   }
 
   function handleLocationError(error) {
@@ -322,7 +236,6 @@
       gpsStatusElement.dataset.active = "false";
     }
     if (error.code === error.PERMISSION_DENIED) {
-      locationPermissionDenied = true;
       userPosition = null;
       if (locationLayer) locationLayer.clearLayers();
       updateDistancesAndOrder();
@@ -348,7 +261,6 @@
   function startLocationTracking() {
     if (!navigator.geolocation) {
       setLocationStatus("Live location is not available in this browser.");
-      if (recenterControlButton) recenterControlButton.disabled = true;
       return;
     }
 
@@ -362,7 +274,6 @@
           return;
         }
 
-        locationPermissionDenied = false;
         userPosition = { latitude, longitude };
         if (gpsStatusElement) {
           gpsStatusElement.textContent = "GPS ACTIVE";
@@ -377,7 +288,8 @@
             color: "#2563eb",
             fillColor: "#3b82f6",
             fillOpacity: 0.12,
-            weight: 1
+            weight: 1,
+            interactive: false
           }).addTo(locationLayer);
         }
         L.circleMarker(latLng, {
@@ -389,6 +301,10 @@
           weight: 3
         })
           .bindTooltip("Your current location")
+          .on("click", () => {
+            setFollowMode(true);
+            map.setView(latLng, map.getZoom(), { animate: false });
+          })
           .addTo(locationLayer);
         updateDistancesAndOrder();
         if (followMode) {
@@ -552,31 +468,11 @@
       maxZoom: 18,
       maxBoundsViscosity: 1
     }).setView([9.5699, 123.3124], 11);
-    addMapSizeControl(mapElement);
     map.createPane("roadsPane").style.zIndex = "350";
     map.createPane("boundaryPane").style.zIndex = "450";
     map.createPane("trailPane").style.zIndex = "560";
     map.createPane("labelPane").style.zIndex = "620";
     map.createPane("markerPane").style.zIndex = "680";
-    const gpsControls = L.control({ position: "topright" });
-    gpsControls.onAdd = () => {
-      const container = L.DomUtil.create("div", "leaflet-bar map-center-control");
-      recenterControlButton = L.DomUtil.create("button", "", container);
-      recenterControlButton.type = "button";
-      recenterControlButton.textContent = "Recenter";
-      recenterControlButton.setAttribute("aria-label", "Recenter map on my location");
-      recenterControlButton.addEventListener("click", centerOnUser);
-      followControlButton = L.DomUtil.create("button", "", container);
-      followControlButton.type = "button";
-      followControlButton.addEventListener("click", () => {
-        setFollowMode(!followMode);
-        if (followMode) centerOnUser();
-      });
-      setFollowMode(followMode);
-      L.DomEvent.disableClickPropagation(container);
-      return container;
-    };
-    gpsControls.addTo(map);
     map.on("dragstart", () => setFollowMode(false));
 
     openStreetMapLayer = L.tileLayer(window.GINATILAN_MAP_CONFIG.openStreetMapTileUrl, {
@@ -594,9 +490,12 @@
       pane: "tilePane",
       attribution: window.GINATILAN_MAP_CONFIG.offlineStreetAttribution
     });
+    streetMapLayer = L.layerGroup();
     openStreetMapLayer.on("tileerror", () => {
-      if (navigator.onLine && currentBaseLayer === openStreetMapLayer) {
-        activateBaseLayer(offlineStreetLayer);
+      if (navigator.onLine && currentBaseLayer === streetMapLayer &&
+          activeStreetTileLayer === openStreetMapLayer) {
+        setStreetTileLayer(offlineStreetLayer);
+        updateConnectionStatus();
         setLayerNotice("OpenStreetMap tiles are unavailable. Showing the bundled Ginatilan street map.");
       }
     });
@@ -625,39 +524,31 @@
     gpsStatusElement.setAttribute("role", "status");
     gpsStatusElement.setAttribute("aria-live", "polite");
     statusStack.append(gpsStatusElement);
-    const offlineMapControl = L.control({ position: "topleft" });
-    offlineMapControl.onAdd = () => {
-      const container = L.DomUtil.create("div", "leaflet-bar map-offline-control");
-      prepareMapButton = L.DomUtil.create("button", "", container);
-      prepareMapButton.type = "button";
-      prepareMapButton.textContent = "Prepare offline map";
-      prepareMapButton.addEventListener("click", prepareOfflineMap);
-      L.DomEvent.disableClickPropagation(container);
-      return container;
-    };
-    offlineMapControl.addTo(map);
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.addEventListener("message", (event) => {
-        if (event.data && event.data.type === "OFFLINE_MAP_PREPARED") {
-          prepareMapButton.disabled = false;
-          prepareMapButton.textContent = "Offline map ready";
-          setLayerNotice("Ginatilan street tiles are available for offline use.");
-        } else if (event.data && event.data.type === "OFFLINE_MAP_PREPARATION_FAILED") {
-          prepareMapButton.disabled = false;
-          prepareMapButton.textContent = "Prepare offline map";
-          setLayerNotice(event.data.message);
-        } else if (event.data && event.data.type === "SATELLITE_TILE_UNAVAILABLE_OFFLINE") {
+        if (event.data && event.data.type === "SATELLITE_TILE_UNAVAILABLE_OFFLINE") {
           handleSatelliteTileError();
         }
       });
     }
     window.addEventListener("online", selectAutomaticBasemap);
     window.addEventListener("offline", selectAutomaticBasemap);
+    selectAutomaticBasemap();
+    L.control.layers({
+      "Street Map": streetMapLayer,
+      "Satellite Map": satelliteLayer
+    }, null, { collapsed: false }).addTo(map);
+    map.on("baselayerchange", (event) => {
+      currentBaseLayer = event.layer;
+      updateConnectionStatus();
+      setLayerNotice("");
+    });
+    if (window.MapMobileLayout) window.MapMobileLayout.attach(map, mapElement);
     updateConnectionStatus();
     const imageryMetadata = document.createElement("p");
     imageryMetadata.className = "map-imagery-meta";
     imageryMetadata.textContent =
-      "OpenStreetMap online · bundled streets offline · satellite imagery is not cached.";
+      "OpenStreetMap streets are available offline; viewed satellite tiles may be cached.";
     mapElement.append(imageryMetadata);
 
     responderLayer = L.layerGroup().addTo(map);
@@ -741,18 +632,6 @@
           };
         }
       }).addTo(map);
-      L.control.layers({
-        "OpenStreetMap (online)": openStreetMapLayer,
-        "Ginatilan streets (offline)": offlineStreetLayer,
-        "Satellite imagery": satelliteLayer
-      }, null, { collapsed: true }).addTo(map);
-      map.on("baselayerchange", (event) => {
-        currentBaseLayer = event.layer;
-        updateConnectionStatus();
-        setLayerNotice("");
-      });
-      selectAutomaticBasemap();
-
       setResponders(responders);
       startLocationTracking();
       window.setTimeout(() => map.invalidateSize(), 0);

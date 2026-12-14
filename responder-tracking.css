@@ -125,17 +125,6 @@
     border-radius: inherit;
 }
 
-.tracking-center-control button {
-    min-height: 30px;
-    padding: 0 7px;
-    border: 0;
-    background: #fff;
-    color: #25205a;
-    font-size: 10px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
 .tracking-map-label {
     padding: 0;
     border: 0;

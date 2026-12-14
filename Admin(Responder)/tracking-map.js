@@ -13,11 +13,12 @@
   let openStreetMapLayer;
   let offlineStreetLayer;
   let satelliteLayer;
+  let streetMapLayer;
+  let activeStreetTileLayer;
   let currentBaseLayer;
   let municipalityBounds;
   let alertLocationLayer;
   let connectionStatusElement;
-  let prepareMapButton;
   let locationSocket;
   let reconnectTimer;
   let reconnectAttempts = 0;
@@ -48,11 +49,21 @@
 
   function handleSatelliteTileError() {
     if (!navigator.onLine) {
-      activateBaseLayer(offlineStreetLayer);
+      setStreetTileLayer(offlineStreetLayer);
+      activateBaseLayer(streetMapLayer);
       setLayerNotice("Satellite imagery is unavailable offline. Showing the bundled Ginatilan street map.");
       return;
     }
     setLayerNotice("Satellite imagery is temporarily unavailable.");
+  }
+
+  function setStreetTileLayer(layer) {
+    if (activeStreetTileLayer === layer) return;
+    if (activeStreetTileLayer && streetMapLayer.hasLayer(activeStreetTileLayer)) {
+      streetMapLayer.removeLayer(activeStreetTileLayer);
+    }
+    activeStreetTileLayer = layer;
+    streetMapLayer.addLayer(layer);
   }
 
   function activateBaseLayer(layer) {
@@ -72,32 +83,13 @@
 
   function selectAutomaticBasemap() {
     if (navigator.onLine) {
-      activateBaseLayer(openStreetMapLayer);
+      setStreetTileLayer(openStreetMapLayer);
+      activateBaseLayer(streetMapLayer);
       setLayerNotice("");
     } else {
-      activateBaseLayer(offlineStreetLayer);
+      setStreetTileLayer(offlineStreetLayer);
+      activateBaseLayer(streetMapLayer);
       setLayerNotice("Offline mode · bundled Ginatilan street map is active.");
-    }
-  }
-
-  async function prepareOfflineMap() {
-    if (!("serviceWorker" in navigator)) {
-      setLayerNotice("Offline map preparation requires service worker support.");
-      return;
-    }
-    prepareMapButton.disabled = true;
-    prepareMapButton.textContent = "Preparing…";
-    try {
-      const registration = await navigator.serviceWorker.ready;
-      const worker = registration.active || navigator.serviceWorker.controller;
-      if (!worker) throw new Error("Offline map service worker is not active.");
-      worker.postMessage({ type: "PREPARE_OFFLINE_MAP" });
-      setLayerNotice("Preparing bundled Ginatilan map tiles for offline use…");
-    } catch (error) {
-      console.error("Offline map preparation could not start:", error);
-      prepareMapButton.disabled = false;
-      prepareMapButton.textContent = "Prepare offline map";
-      setLayerNotice("Offline map preparation could not start. Reload the map and try again.");
     }
   }
 
@@ -349,9 +341,12 @@
       pane: "tilePane",
       attribution: window.GINATILAN_MAP_CONFIG.offlineStreetAttribution
     });
+    streetMapLayer = L.layerGroup();
     openStreetMapLayer.on("tileerror", () => {
-      if (navigator.onLine && currentBaseLayer === openStreetMapLayer) {
-        activateBaseLayer(offlineStreetLayer);
+      if (navigator.onLine && currentBaseLayer === streetMapLayer &&
+          activeStreetTileLayer === openStreetMapLayer) {
+        setStreetTileLayer(offlineStreetLayer);
+        updateConnectionStatus();
         setLayerNotice("OpenStreetMap tiles are unavailable. Showing the bundled Ginatilan street map.");
       }
     });
@@ -368,28 +363,9 @@
     connectionStatusElement.setAttribute("role", "status");
     connectionStatusElement.setAttribute("aria-live", "polite");
     mapElement.append(connectionStatusElement);
-    const offlineMapControl = L.control({ position: "topleft" });
-    offlineMapControl.onAdd = () => {
-      const container = L.DomUtil.create("div", "leaflet-bar map-offline-control");
-      prepareMapButton = L.DomUtil.create("button", "", container);
-      prepareMapButton.type = "button";
-      prepareMapButton.textContent = "Prepare offline map";
-      prepareMapButton.addEventListener("click", prepareOfflineMap);
-      L.DomEvent.disableClickPropagation(container);
-      return container;
-    };
-    offlineMapControl.addTo(map);
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.addEventListener("message", (event) => {
-        if (event.data && event.data.type === "OFFLINE_MAP_PREPARED") {
-          prepareMapButton.disabled = false;
-          prepareMapButton.textContent = "Offline map ready";
-          setLayerNotice("Ginatilan street tiles are available for offline use.");
-        } else if (event.data && event.data.type === "OFFLINE_MAP_PREPARATION_FAILED") {
-          prepareMapButton.disabled = false;
-          prepareMapButton.textContent = "Prepare offline map";
-          setLayerNotice(event.data.message);
-        } else if (event.data && event.data.type === "SATELLITE_TILE_UNAVAILABLE_OFFLINE") {
+        if (event.data && event.data.type === "SATELLITE_TILE_UNAVAILABLE_OFFLINE") {
           handleSatelliteTileError();
         }
       });
@@ -407,6 +383,17 @@
       selectAutomaticBasemap();
       updateConnectionStatus("OFFLINE · showing last known locations");
     });
+    selectAutomaticBasemap();
+    L.control.layers({
+      "Street Map": streetMapLayer,
+      "Satellite Map": satelliteLayer
+    }, null, { collapsed: false }).addTo(map);
+    map.on("baselayerchange", (event) => {
+      currentBaseLayer = event.layer;
+      updateConnectionStatus();
+      setLayerNotice("");
+    });
+    if (window.MapMobileLayout) window.MapMobileLayout.attach(map, mapElement);
     updateConnectionStatus();
     positionLayer = L.layerGroup().addTo(map);
     trailLayer = L.layerGroup().addTo(map);
@@ -489,17 +476,6 @@
       }).addTo(map);
       map.fitBounds(municipalityBounds, { padding: [5, 5], maxZoom: 12 });
 
-      L.control.layers({
-        "OpenStreetMap (online)": openStreetMapLayer,
-        "Ginatilan streets (offline)": offlineStreetLayer,
-        "Satellite imagery": satelliteLayer
-      }, null, { collapsed: true }).addTo(map);
-      map.on("baselayerchange", (event) => {
-        currentBaseLayer = event.layer;
-        updateConnectionStatus();
-        setLayerNotice("");
-      });
-      selectAutomaticBasemap();
     } catch (error) {
       setStatus(error.message, true);
     }

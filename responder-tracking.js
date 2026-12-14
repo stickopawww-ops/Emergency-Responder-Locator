@@ -520,37 +520,56 @@
       maxNativeZoom: 16,
       attribution: config.offlineStreetAttribution
     });
+    const satelliteLayer = L.tileLayer(config.satelliteTileUrl, {
+      minZoom: 10,
+      maxZoom: 18,
+      crossOrigin: true,
+      attribution: config.satelliteAttribution
+    });
+    const streetMapLayer = L.layerGroup();
     let activeBaseLayer = null;
+    let activeStreetTileLayer = null;
+    const activateBaseLayer = (layer) => {
+      if (activeBaseLayer && map.hasLayer(activeBaseLayer)) map.removeLayer(activeBaseLayer);
+      activeBaseLayer = layer;
+      layer.addTo(map);
+    };
+    const setStreetTileLayer = (layer) => {
+      if (activeStreetTileLayer === layer) return;
+      if (activeStreetTileLayer && streetMapLayer.hasLayer(activeStreetTileLayer)) {
+        streetMapLayer.removeLayer(activeStreetTileLayer);
+      }
+      activeStreetTileLayer = layer;
+      streetMapLayer.addLayer(layer);
+    };
     const selectBasemap = () => {
       const nextLayer = navigator.onLine ? openStreetMapLayer : offlineStreetLayer;
-      if (activeBaseLayer && map.hasLayer(activeBaseLayer)) map.removeLayer(activeBaseLayer);
-      activeBaseLayer = nextLayer;
-      nextLayer.addTo(map);
+      setStreetTileLayer(nextLayer);
+      activateBaseLayer(streetMapLayer);
     };
     openStreetMapLayer.on("tileerror", () => {
-      if (navigator.onLine && activeBaseLayer === openStreetMapLayer) {
-        map.removeLayer(openStreetMapLayer);
-        activeBaseLayer = offlineStreetLayer;
-        offlineStreetLayer.addTo(map);
+      if (navigator.onLine && activeBaseLayer === streetMapLayer &&
+          activeStreetTileLayer === openStreetMapLayer) {
+        setStreetTileLayer(offlineStreetLayer);
+      }
+    });
+    satelliteLayer.on("tileerror", () => {
+      if (!navigator.onLine) {
+        setStreetTileLayer(offlineStreetLayer);
+        activateBaseLayer(streetMapLayer);
       }
     });
     window.addEventListener("online", selectBasemap);
     window.addEventListener("offline", selectBasemap);
     selectBasemap();
-    const centerControl = L.control({ position: "topright" });
-    centerControl.onAdd = () => {
-      const container = L.DomUtil.create("div", "leaflet-bar tracking-center-control");
-      const button = L.DomUtil.create("button", "", container);
-      button.type = "button";
-      button.textContent = "Center on me";
-      button.addEventListener("click", () => {
-        if (userMarker) map.setView(userMarker.getLatLng(), 15, { animate: false });
-        else setStatus("Start tracking to show your live position on the map.", "info");
-      });
-      L.DomEvent.disableClickPropagation(container);
-      return container;
-    };
-    centerControl.addTo(map);
+    L.control.layers({
+      "Street Map": streetMapLayer,
+      "Satellite Map": satelliteLayer
+    }, null, { collapsed: false }).addTo(map);
+    map.on("baselayerchange", (event) => {
+      activeBaseLayer = event.layer;
+    });
+    if (window.MapMobileLayout) window.MapMobileLayout.attach(map, mapElement);
 
     try {
       const [municipalityResponse, barangaysResponse] = await Promise.all([

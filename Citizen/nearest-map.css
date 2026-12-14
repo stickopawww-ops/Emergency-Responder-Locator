@@ -31,146 +31,10 @@
   margin: 8px 8px 0 0;
 }
 
-.map-size-control {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 2px;
-  border: 0;
-  border-radius: 9px;
-  background: #ffffffed;
-  box-shadow: 0 1px 5px rgba(20, 18, 79, .2);
-}
-
-.map-size-button {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #14124f;
-  font: 700 24px/1 Arial, sans-serif;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-.map-size-button[hidden] {
-  display: none;
-}
-
-.map-size-button:hover {
-  background: #f0effa;
-}
-
-.map-size-button:focus-visible {
-  outline: 2px solid #426cba;
-  outline-offset: 1px;
-}
-
-.map-container.map-is-maximized,
-.map-container.map-is-minimized {
-  position: fixed !important;
-  z-index: 2000 !important;
-  margin: 0 !important;
-  background: #f3f1e9;
-  transition: width 180ms ease, height 180ms ease, border-radius 180ms ease;
-}
-
-.map-container.map-is-maximized {
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  height: 100dvh !important;
-  max-width: none !important;
-  max-height: none !important;
-  border-radius: 0 !important;
-}
-
-.map-container.map-is-minimized {
-  top: auto !important;
-  right: max(12px, env(safe-area-inset-right)) !important;
-  bottom: calc(80px + env(safe-area-inset-bottom)) !important;
-  left: auto !important;
-  width: min(240px, calc(100vw - 24px)) !important;
-  height: 170px !important;
-  max-height: calc(100dvh - 100px - env(safe-area-inset-bottom)) !important;
-  border: 2px solid #ffffff;
-  border-radius: 12px !important;
-  box-shadow: 0 8px 26px rgba(20, 18, 79, .3);
-}
-
-.map-size-panel-open .phone,
-.map-size-panel-open .mobile-frame {
-  overflow: visible !important;
-}
-
-.map-size-panel-maximized {
-  overflow: hidden !important;
-}
-
-.map-is-maximized .leaflet-top {
-  top: max(8px, env(safe-area-inset-top));
-}
-
-.map-is-maximized .leaflet-left {
-  left: max(8px, env(safe-area-inset-left));
-}
-
-.map-is-maximized .leaflet-right {
-  right: max(8px, env(safe-area-inset-right));
-}
-
-.map-is-maximized .leaflet-bottom {
-  bottom: max(8px, env(safe-area-inset-bottom));
-}
-
 @media (max-width: 600px) {
   .map-container .leaflet-top.leaflet-right {
     flex-direction: column;
     align-items: flex-end;
-  }
-
-  .map-size-control {
-    gap: 6px;
-  }
-
-  .map-container .leaflet-control-zoom a {
-    width: 36px;
-    height: 36px;
-    line-height: 36px;
-  }
-
-  .map-size-button {
-    width: 38px;
-    height: 38px;
-  }
-
-  .map-container.map-is-minimized {
-    width: min(220px, calc(100vw - 24px)) !important;
-    height: 155px !important;
-  }
-}
-
-@media (max-width: 600px) and (orientation: landscape) {
-  .map-container.map-is-minimized {
-    width: min(200px, calc(100vw - 24px)) !important;
-    height: 130px !important;
-  }
-}
-
-@media (max-height: 500px) {
-  .map-container.map-is-minimized {
-    height: 120px !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .map-container.map-is-maximized,
-  .map-container.map-is-minimized {
-    transition: none;
   }
 }
 
@@ -224,29 +88,6 @@
 .leaflet-control-layers-toggle {
   width: 28px;
   height: 28px;
-}
-
-.map-center-control button {
-  display: block;
-  min-height: 34px;
-  padding: 0 7px;
-  border: 0;
-  border-bottom: 1px solid #e6e3f0;
-  background: #ffffff;
-  color: #14124f;
-  font-size: 9px;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.map-center-control button:last-child {
-  border-bottom: 0;
-}
-
-.map-center-control button:disabled {
-  color: #77758c;
-  cursor: not-allowed;
 }
 
 .map-imagery-meta {
@@ -388,22 +229,6 @@
 
 .map-gps-status[data-active="true"] {
   background: #166534;
-}
-
-.map-offline-control button {
-  min-height: 32px;
-  padding: 0 7px;
-  border: 0;
-  background: #ffffff;
-  color: #14124f;
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.map-offline-control button:disabled {
-  color: #77758c;
-  cursor: wait;
 }
 
 .map-selected-card {

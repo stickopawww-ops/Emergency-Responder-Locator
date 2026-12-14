@@ -1,6 +1,6 @@
 importScripts("/map-layer-config.js");
 
-const CACHE_NAME = "ginatilan-offline-map-v17";
+const CACHE_NAME = "ginatilan-offline-map-v18";
 const SATELLITE_CACHE_NAME = "ginatilan-satellite-tiles-v1";
 const TILE_METADATA_DB_NAME = "ginatilan-satellite-cache";
 const TILE_METADATA_DB_VERSION = 1;
@@ -14,6 +14,8 @@ const CORE_ASSETS = [
   "/responder-app.js",
   "/responder-tracking.js",
   "/responder-tracking.css",
+  "/app-shell.js",
+  "/app-shell.css",
   "/map-layer-config.js",
   "/Sign-In/Screens/responder-sign-in/sign-in.html",
   "/Sign-In/Screens/responder-sign-in/sign-in.css",
@@ -39,6 +41,9 @@ const CORE_ASSETS = [
   "/Admin(Responder)/map.html",
   "/Admin(Responder)/map.css",
   "/Admin(Responder)/tracking-map.js",
+  "/Admin/team.html",
+  "/Admin/team.css",
+  "/Admin/team.js",
   "/Citizen/ambulance.html",
   "/Citizen/ambulance.css",
   "/Citizen/ambulance.js",
@@ -362,7 +367,6 @@ self.addEventListener("activate", (event) => {
     await Promise.all(cacheNames
       .filter((name) => name.startsWith("ginatilan-offline-map-") && name !== CACHE_NAME)
       .map((name) => caches.delete(name)));
-    await caches.delete(SATELLITE_CACHE_NAME);
     await self.clients.claim();
   })());
 });

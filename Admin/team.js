@@ -159,7 +159,6 @@ function initializeLocationPicker() {
     minZoom: 10,
     maxZoom: 18
   }).setView([9.5699, 123.3124], 13);
-
   const onlineLayer = L.tileLayer(window.GINATILAN_MAP_CONFIG.openStreetMapTileUrl, {
     minZoom: 10,
     maxZoom: 18,
@@ -172,13 +171,57 @@ function initializeLocationPicker() {
     maxNativeZoom: 16,
     attribution: window.GINATILAN_MAP_CONFIG.offlineStreetAttribution
   });
+  const satelliteLayer = L.tileLayer(window.GINATILAN_MAP_CONFIG.satelliteTileUrl, {
+    minZoom: 10,
+    maxZoom: 18,
+    crossOrigin: true,
+    attribution: window.GINATILAN_MAP_CONFIG.satelliteAttribution
+  });
+  const streetMapLayer = L.layerGroup();
+  let activeStreetTileLayer = null;
+  let currentBaseLayer = null;
+  const setStreetTileLayer = (layer) => {
+    if (activeStreetTileLayer === layer) return;
+    if (activeStreetTileLayer && streetMapLayer.hasLayer(activeStreetTileLayer)) {
+      streetMapLayer.removeLayer(activeStreetTileLayer);
+    }
+    activeStreetTileLayer = layer;
+    streetMapLayer.addLayer(layer);
+  };
+  const activateBaseLayer = (layer) => {
+    if (currentBaseLayer && locationPickerMap.hasLayer(currentBaseLayer)) {
+      locationPickerMap.removeLayer(currentBaseLayer);
+    }
+    currentBaseLayer = layer;
+    layer.addTo(locationPickerMap);
+  };
+  const selectStreetMap = () => {
+    setStreetTileLayer(navigator.onLine ? onlineLayer : offlineLayer);
+    activateBaseLayer(streetMapLayer);
+  };
   onlineLayer.on("tileerror", () => {
-    if (navigator.onLine && locationPickerMap.hasLayer(onlineLayer)) {
-      locationPickerMap.removeLayer(onlineLayer);
-      offlineLayer.addTo(locationPickerMap);
+    if (navigator.onLine && currentBaseLayer === streetMapLayer &&
+        activeStreetTileLayer === onlineLayer) {
+      setStreetTileLayer(offlineLayer);
     }
   });
-  (navigator.onLine ? onlineLayer : offlineLayer).addTo(locationPickerMap);
+  satelliteLayer.on("tileerror", () => {
+    if (!navigator.onLine) {
+      setStreetTileLayer(offlineLayer);
+      activateBaseLayer(streetMapLayer);
+    }
+  });
+  window.addEventListener("online", selectStreetMap);
+  window.addEventListener("offline", selectStreetMap);
+  selectStreetMap();
+  L.control.layers({
+    "Street Map": streetMapLayer,
+    "Satellite Map": satelliteLayer
+  }, null, { collapsed: false }).addTo(locationPickerMap);
+  locationPickerMap.on("baselayerchange", (event) => {
+    currentBaseLayer = event.layer;
+  });
+  if (window.MapMobileLayout) window.MapMobileLayout.attach(locationPickerMap, locationMapElement);
   locationPickerMap.on("click", (event) => {
     selectedLocation = {
       latitude: event.latlng.lat,

@@ -237,22 +237,6 @@ body {
     color: #ffffff;
 }
 
-.map-offline-control button {
-    min-height: 28px;
-    padding: 0 7px;
-    border: 0;
-    background: #ffffff;
-    color: #14124f;
-    font-size: 9px;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.map-offline-control button:disabled {
-    color: #77758c;
-    cursor: wait;
-}
-
 .sea-left {
     position: absolute;
     left: 0;

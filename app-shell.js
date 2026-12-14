@@ -1,4 +1,61 @@
 (function () {
+  function attachMobileMapLayout(map, mapElement) {
+    if (!mapElement || mapElement.dataset.mobileMapLayout === "attached") return;
+    mapElement.dataset.mobileMapLayout = "attached";
+    mapElement.classList.add("map-mobile-layout");
+    if (!mapElement.id) mapElement.id = `mobile-map-${document.querySelectorAll(".map-mobile-layout").length}`;
+
+    let button;
+    if (map && window.L) {
+      const control = window.L.control({ position: "topright" });
+      control.onAdd = () => {
+        const container = window.L.DomUtil.create("div", "leaflet-bar map-size-control");
+        button = window.L.DomUtil.create("button", "map-size-button", container);
+        window.L.DomEvent.disableClickPropagation(container);
+        window.L.DomEvent.disableScrollPropagation(container);
+        return container;
+      };
+      control.addTo(map);
+    } else {
+      button = document.createElement("button");
+      button.className = "map-size-button map-static-size-button";
+      mapElement.append(button);
+    }
+
+    button.type = "button";
+    button.textContent = "⛶";
+    button.setAttribute("aria-label", "Maximize map");
+    button.setAttribute("title", "Maximize map");
+    button.setAttribute("aria-controls", mapElement.id);
+    button.setAttribute("aria-expanded", "false");
+
+    const invalidateMapSize = () => {
+      if (!map) return;
+      window.requestAnimationFrame(() => map.invalidateSize({ pan: false }));
+    };
+
+    button.addEventListener("click", () => {
+      const expanded = !mapElement.classList.contains("map-mobile-expanded");
+      mapElement.classList.toggle("map-mobile-expanded", expanded);
+      button.textContent = expanded ? "−" : "⛶";
+      button.setAttribute("aria-label", expanded ? "Minimize map" : "Maximize map");
+      button.setAttribute("title", expanded ? "Minimize map" : "Maximize map");
+      button.setAttribute("aria-expanded", String(expanded));
+      invalidateMapSize();
+      window.setTimeout(invalidateMapSize, 280);
+    });
+
+    mapElement.addEventListener("transitionend", (event) => {
+      if (event.target === mapElement && event.propertyName === "height") invalidateMapSize();
+    });
+    window.addEventListener("resize", invalidateMapSize);
+    window.addEventListener("orientationchange", invalidateMapSize);
+    invalidateMapSize();
+    window.setTimeout(invalidateMapSize, 280);
+  }
+
+  window.MapMobileLayout = { attach: attachMobileMapLayout };
+
   const root = new URL(".", document.currentScript.src).href;
   const here = decodeURIComponent(location.pathname);
   const role = here.includes("/Citizen/") ? "citizen" : here.includes("/Responder today") ? "responder"
@@ -25,6 +82,10 @@
     document.body.append(nav);
     document.body.classList.add("has-nav");
   }
+
+  document.querySelectorAll("[data-mobile-map]").forEach((mapElement) => {
+    attachMobileMapLayout(null, mapElement);
+  });
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register(root + "sw.js").catch(() => {});
   if (role !== "citizen") return;
