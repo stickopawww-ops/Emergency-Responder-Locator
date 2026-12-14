@@ -654,7 +654,7 @@ class ApiController {
 
     private Map<String, Object> publicResponderView(Responder responder) {
         Map<String, Object> view = responderView(responder);
-        view.remove("phone");
+        // Approved duty numbers are public so citizens can call directly.
         return view;
     }
 
