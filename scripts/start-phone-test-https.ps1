@@ -1,11 +1,21 @@
 param(
     [Parameter(Mandatory = $true)]
-    [System.Net.IPAddress]$IpAddress
+    [System.Net.IPAddress]$IpAddress,
+    [ValidateRange(1, 65535)]
+    [int]$CertificatePort = 5502
 )
 
 $ErrorActionPreference = "Stop"
 $keytool = (Get-Command keytool -ErrorAction Stop).Source
-$node = (Get-Command node -ErrorAction Stop).Source
+$nodeCommand = Get-Command node -ErrorAction SilentlyContinue
+$node = if ($nodeCommand) {
+    $nodeCommand.Source
+} else {
+    Join-Path $env:ProgramFiles "nodejs\node.exe"
+}
+if (-not (Test-Path -LiteralPath $node -PathType Leaf)) {
+    throw "Node.js was not found on PATH or at '$node'. Install Node.js or add its installation directory to PATH."
+}
 $certificateDirectory = Join-Path $env:LOCALAPPDATA "EmergencyResponderLocator\phone-test-https"
 $rootStore = Join-Path $certificateDirectory "phone-test-root.p12"
 $serverStore = Join-Path $certificateDirectory "phone-test-server.p12"
@@ -92,4 +102,5 @@ $env:PHONE_TEST_TLS_PFX = $serverStore
 $env:PHONE_TEST_CA_CERT = $rootCertificate
 $env:PHONE_TEST_TLS_PASSWORD = (Get-Content -Raw $passwordFile).Trim()
 $env:PHONE_TEST_HTTPS_PORT = "5500"
+$env:PHONE_TEST_CERT_PORT = $CertificatePort.ToString()
 & $node (Join-Path $PSScriptRoot "phone-test-https-server.js")

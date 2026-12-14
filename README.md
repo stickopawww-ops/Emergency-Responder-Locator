@@ -15,7 +15,7 @@ Connect the phone and development computer to the same Wi-Fi. With the Spring Bo
 .\scripts\start-phone-test-https.ps1 -IpAddress 192.168.3.30
 ```
 
-Replace the example address with the computer's current LAN IPv4 address. Open `https://<computer-ip>:5500/` on the phone. Before visiting the app, download `http://<computer-ip>:5501/phone-test-ca.cer` and install the local test CA:
+Replace the example address with the computer's current LAN IPv4 address. Open `https://<computer-ip>:5500/` on the phone. Before visiting the app, download `http://<computer-ip>:5502/phone-test-ca.cer` and install the local test CA:
 
 - **Android:** install the downloaded certificate as a CA certificate in Security settings.
 - **iPhone:** install the downloaded profile in Settings, then enable full trust for it under Settings → General → About → Certificate Trust Settings.

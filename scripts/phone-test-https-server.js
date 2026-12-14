@@ -7,6 +7,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const port = Number(process.env.PHONE_TEST_HTTPS_PORT || 5500);
+const certificatePort = Number(process.env.PHONE_TEST_CERT_PORT || 5502);
 const pfxPath = process.env.PHONE_TEST_TLS_PFX;
 const caPath = process.env.PHONE_TEST_CA_CERT;
 const passphrase = process.env.PHONE_TEST_TLS_PASSWORD;
@@ -172,8 +173,8 @@ const certificateServer = http.createServer((request, response) => {
 
 server.listen(port, "0.0.0.0", () => {
   console.log(`Phone test server listening on https://0.0.0.0:${port}`);
-  console.log(`Download the phone trust certificate over local HTTP on port 5501.`);
+  console.log(`Download the phone trust certificate over local HTTP on port ${certificatePort}.`);
 });
-certificateServer.listen(5501, "0.0.0.0", () => {
-  console.log("Phone trust certificate available at http://0.0.0.0:5501/phone-test-ca.cer");
+certificateServer.listen(certificatePort, "0.0.0.0", () => {
+  console.log(`Phone trust certificate available at http://0.0.0.0:${certificatePort}/phone-test-ca.cer`);
 });
