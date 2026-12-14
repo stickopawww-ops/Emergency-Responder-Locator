@@ -28,6 +28,10 @@ public class Responder {
     @Column(length = 240)
     String baseStation;
 
+    Double latitude;
+
+    Double longitude;
+
     java.time.Instant dutySince;
 
     // Tracks how long the responder has been Available.

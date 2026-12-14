@@ -1,0 +1,44 @@
+/* Admin dispatch theme. Loaded after app-shell.css. */
+body.is-admin{--ink:#14124f;--muted:#5f5b78;--line:#e3ddef;--bg:#f6f3fc;--red:#b3261e;--amber:#9a5b00;--green:#1b6b3a;color:var(--ink);background:var(--bg)!important}
+body.is-admin>.phone,body.is-admin>.app-container,body.is-admin:not(:has(>.phone,>.app-container)){padding:0 16px 24px!important;background:var(--bg)!important}
+body.is-admin .dashboard{padding:0!important}
+body.is-admin .top,body.is-admin .header{display:flex!important;justify-content:space-between!important;align-items:center!important;margin:0 -16px 16px!important;padding:18px 16px!important;background:var(--ink)!important;color:#fff!important;border:0!important;border-radius:0 0 20px 20px!important}
+body.is-admin .top h1,body.is-admin .header h1{margin:2px 0 0!important;color:#fff!important;font-size:24px!important}
+body.is-admin .top p,body.is-admin .top small,body.is-admin .header p{margin:0!important;color:#cfcbf0!important;font-size:12px!important}
+body.is-admin .avatar,body.is-admin .profile{display:grid!important;place-items:center;flex:none;width:42px!important;height:42px!important;border-radius:50%!important;background:#fff!important;color:var(--ink)!important;font-weight:700;text-decoration:none}
+body.is-admin .statistics{display:grid!important;grid-template-columns:repeat(3,1fr);gap:0!important;margin:0 0 16px!important;padding:0!important;background:#fff;border:1px solid var(--line);border-radius:14px}
+body.is-admin .stat-card{margin:0!important;padding:12px 4px!important;width:auto!important;text-align:center;background:none!important;border:0!important;border-left:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important}
+body.is-admin .stat-card:first-child{border-left:0!important}
+body.is-admin .stat-card h2{margin:0!important;font-size:28px!important;color:var(--ink)!important}
+body.is-admin .stat-card span{font-size:12px;color:var(--muted)}
+body.is-admin .tabs,body.is-admin .filters{display:flex;gap:4px!important;margin:0 0 12px!important;padding:4px!important;background:#e9e4f5!important;border:0!important;border-radius:12px!important}
+body.is-admin .tab,body.is-admin .filter{flex:1;min-height:38px;margin:0!important;padding:8px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:var(--muted)!important;font:600 13px Arial,sans-serif!important}
+body.is-admin .tab.active,body.is-admin .filter.active{background:#fff!important;color:var(--ink)!important;box-shadow:0 1px 3px #14124f26}
+body.is-admin #searchInput{box-sizing:border-box;width:100%!important;margin:0 0 12px!important;padding:12px 14px!important;border:1px solid var(--line)!important;border-radius:12px!important;background:#fff;font-size:14px}
+body.is-admin .card,body.is-admin .incident-card,body.is-admin .activity-item,body.is-admin #unitList>p{display:block!important;height:auto!important;border:1px solid var(--line)!important;border-radius:14px!important;background:#fff!important;box-shadow:0 2px 8px #14124f0d}
+body.is-admin .incident-card{border-left:5px solid var(--red)!important}
+body.is-admin .card h3,body.is-admin .card>b,body.is-admin .incident-card h3{display:block;margin:0 0 4px!important;font-size:16px!important}
+body.is-admin .card p,body.is-admin .incident-location,body.is-admin .activity-item span{color:var(--muted)!important;font-size:13px!important;line-height:1.45}
+body.is-admin .activity-item b,body.is-admin .activity-item span{display:block}
+body.is-admin .incident-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+body.is-admin .badge,body.is-admin .priority-tag,body.is-admin .waiting-tag{display:inline-block;width:auto!important;margin:0 6px 0 0!important;padding:4px 10px!important;border:0!important;border-radius:99px!important;background:#ece9f4!important;color:var(--muted)!important;font-size:11px!important;font-weight:700}
+body.is-admin .badge.available,body.is-admin .badge.resolved,body.is-admin .badge.active-account{background:#dcf2e4!important;color:var(--green)!important}
+body.is-admin .badge.busy,body.is-admin .badge.med{background:#fdecc8!important;color:var(--amber)!important}
+body.is-admin .badge.high,body.is-admin .priority-tag{background:#fbdcda!important;color:var(--red)!important}
+body.is-admin .assign-button,body.is-admin .add-btn-big,body.is-admin .export,body.is-admin .btn,body.is-admin .reactivate-btn{box-sizing:border-box;min-height:44px;border:1.5px solid var(--ink)!important;border-radius:11px!important;background:var(--ink)!important;color:#fff!important;font:700 14px Arial,sans-serif!important;cursor:pointer}
+body.is-admin .assign-button,body.is-admin .add-btn-big,body.is-admin .export{display:block;width:100%!important;margin:12px 0!important}
+body.is-admin .export{background:#fff!important;color:var(--ink)!important}
+body.is-admin .card .btn-green{background:var(--green)!important;border-color:var(--green)!important}
+body.is-admin .card .btn-red{background:#fff!important;border-color:var(--red)!important;color:var(--red)!important}
+body.is-admin .empty,body.is-admin .empty-state{padding:28px 16px;text-align:center;color:var(--muted);background:none;border:1px dashed #c9c1e0;border-radius:14px}
+body.is-admin .hidden{display:none!important}
+body.is-admin .app-nav a{position:relative;gap:4px;font-size:12px}
+body.is-admin .app-nav a[aria-current]{border-top-color:var(--ink);background:#f0edfa}
+body.is-admin .app-nav b{min-width:17px;height:17px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;display:grid;place-items:center}
+body.is-admin .header,body.is-admin .top{box-sizing:border-box;height:auto!important;min-height:84px!important}
+body.is-admin .top:has(>h1){flex-direction:column;align-items:flex-start!important;justify-content:center!important}
+body.is-admin .incident-card a{display:inline-block!important;margin-top:10px!important;color:var(--ink)!important;font-size:13px}
+body.is-admin .header,body.is-admin .top{width:auto!important;align-self:stretch}
+body.is-admin .dashboard,body.is-admin .incident-container{width:100%!important;margin:0!important;padding:0!important;overflow:visible!important}
+body.is-admin .dashboard{display:block!important}
+body.is-admin .incident-card{box-sizing:border-box;width:100%!important;margin:0 0 12px!important;position:static!important}

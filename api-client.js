@@ -5,6 +5,50 @@
     responder: "responderAuthToken"
   };
 
+  // Offline support: last-seen data is kept on the device; responder status changes are queued.
+  const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+  const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+  const queueable = /^\/api\/responder\/(availability|incidents\/\d+\/resolve)$/;
+  function forget() {
+    Object.keys(localStorage).filter((k) => k.startsWith("cache:")).forEach((k) => localStorage.removeItem(k));
+    localStorage.removeItem("savedResponderToken");
+    localStorage.removeItem("pendingWrites");
+  }
+  // Keep the responder signed in after the app is closed, so it still opens without a connection.
+  const live = sessionStorage.getItem(tokenKeys.responder);
+  const saved = localStorage.getItem("savedResponderToken");
+  if (live) localStorage.setItem("savedResponderToken", live);
+  else if (saved) sessionStorage.setItem(tokenKeys.responder, saved);
+
+  function applyLocally(path, body) {
+    const me = read("cache:responder:/api/responder/me");
+    const list = read("cache:responder:/api/responder/incidents");
+    if (path.endsWith("/availability") && me) {
+      write("cache:responder:/api/responder/me", { ...me, ...body });
+    } else if (list) {
+      const id = Number(path.split("/")[4]);
+      write("cache:responder:/api/responder/incidents",
+        list.map((i) => i.id === id ? { ...i, status: "RESOLVED", updatedAt: new Date().toISOString() } : i));
+    }
+  }
+
+  async function flushWrites() {
+    let item;
+    while ((item = (read("pendingWrites") || [])[0])) {
+      const token = sessionStorage.getItem(tokenKeys.responder);
+      if (!token) return;
+      try {
+        const response = await fetch(`${baseUrl}${item.path}`, { method: "PATCH",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: item.body ? JSON.stringify(item.body) : undefined });
+        if (response.status >= 500) return;
+      } catch { return; }
+      write("pendingWrites", (read("pendingWrites") || []).slice(1));
+    }
+  }
+  addEventListener("online", flushWrites);
+  flushWrites();
+
   async function request(path, options = {}) {
     const headers = new Headers(options.headers || {});
     let body = options.body;
@@ -20,6 +64,11 @@
       headers.set("Authorization", `Bearer ${token}`);
     }
 
+    const method = options.method || "GET";
+    const cacheKey = `cache:${role}:${path}`;
+    const cacheable = method === "GET" && (token || path === "/api/responders");
+    if (cacheable) await flushWrites();
+
     let response;
     try {
       response = await fetch(`${baseUrl}${path}`, {
@@ -29,10 +78,17 @@
         signal: options.signal
       });
     } catch (error) {
-      throw new Error("Cannot connect to the server. Check that the backend is running.");
+      if (cacheable && read(cacheKey) !== null) return read(cacheKey);
+      if (queueable.test(path)) {
+        write("pendingWrites", [...(read("pendingWrites") || []), { path, body: options.body }]);
+        applyLocally(path, options.body);
+        return null;
+      }
+      throw new Error("No connection. This action needs the server; try again when you are online.");
     }
 
     if (response.status === 204) {
+      if (path.endsWith("/logout")) forget();
       return null;
     }
 
@@ -51,8 +107,11 @@
         ? payload.message
         : "The request could not be completed.");
       error.status = response.status;
+      if (response.status === 401 && token) forget();
       throw error;
     }
+    if (path.endsWith("/logout")) forget();
+    if (cacheable) write(cacheKey, payload);
     return payload;
   }
 

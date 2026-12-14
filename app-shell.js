@@ -7,10 +7,10 @@
   const menus = {
     citizen: [["Find", "Citizen/citizen.html"], ["Responders", "Citizen/responders.html"], ["Log", "Citizen/log.html"]],
     responder: [["Today", R + "responders(avail)/to.avail.html"], ["History", R + "responder history/histo.html"], ["Profile", R + "responder profile/profile.html"]],
-    admin: [["Live", "Admin/live.html"], ["Map", "Admin(Responder)/map.html"], ["Approval", "Admin/approval.html"], ["Team", "Admin/team.html"]]
+    admin: [["Live", "Admin/live.html"], ["Map", "Admin(Responder)/map.html"], ["Approval", "Admin/approval.html"], ["Team", "Admin/team.html"], ["History", "Admin/admin-history/admin-history.html"]]
   };
   if (role === "admin") document.body.classList.add("is-admin");
-  if (role && document.querySelector(".bottom-nav, .nav")) {
+  if (role && document.querySelector(".bottom-nav, .nav, .bottom-navigation")) {
     const nav = document.createElement("nav");
     nav.className = "app-nav";
     menus[role].forEach(([label, path]) => {
@@ -26,8 +26,49 @@
     document.body.classList.add("has-nav");
   }
 
+  // Pending counts on the admin navigation.
+  const token = sessionStorage.getItem("adminAuthToken");
+  if (role === "admin" && token) {
+    [["Live", "incidents", (i) => i.status !== "RESOLVED"], ["Approval", "approvals", () => true]].forEach(([label, path, keep]) => {
+      fetch("http://localhost:8080/api/admin/" + path, { headers: { Authorization: "Bearer " + token } })
+        .then((r) => r.ok ? r.json() : [])
+        .then((items) => {
+          const count = items.filter(keep).length;
+          const link = [...document.querySelectorAll(".app-nav a")].find((a) => a.textContent === label);
+          if (count && link) link.append(Object.assign(document.createElement("b"), { textContent: count }));
+        }).catch(() => {});
+    });
+  }
+
+  // Avatar initials come from the signed-in admin.
+  if (role === "admin" && token) {
+    fetch("http://localhost:8080/api/admin/auth/me", { headers: { Authorization: "Bearer " + token } })
+      .then((r) => r.ok ? r.json() : null)
+      .then((admin) => {
+        if (!admin || !admin.fullName) return;
+        const initials = admin.fullName.split(/\s+/).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+        document.querySelectorAll(".avatar, a.profile").forEach((el) => { el.textContent = initials; });
+      }).catch(() => {});
+  }
+
   if ("serviceWorker" in navigator) navigator.serviceWorker.register(root + "sw.js").catch(() => {});
+  // Shown whenever the device has no connection.
+  const banner = Object.assign(document.createElement("div"), { textContent: "Offline. Showing saved information." });
+  banner.style.cssText = "position:sticky;top:0;z-index:60;background:#9a5b00;color:#fff;font:600 12px Arial,sans-serif;text-align:center;padding:6px";
+  const showState = () => navigator.onLine ? banner.remove() : document.body.prepend(banner);
+  addEventListener("online", showState);
+  addEventListener("offline", showState);
+  showState();
+
   if (role !== "citizen") return;
+
+  // 911 works on any mobile signal, even with no load or data.
+  if (document.querySelector(".app-nav")) {
+    const sos = Object.assign(document.createElement("a"), { href: "tel:911", textContent: "Call 911 (free, no load needed)" });
+    sos.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:calc(72px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100% - 32px));box-sizing:border-box;z-index:45;background:#b3261e;color:#fff;font:700 14px Arial,sans-serif;text-align:center;text-decoration:none;border-radius:12px;padding:12px";
+    document.body.append(sos);
+    document.body.classList.add("has-sos");
+  }
 
   const API = "http://localhost:8080";
   const read = (key) => { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } };

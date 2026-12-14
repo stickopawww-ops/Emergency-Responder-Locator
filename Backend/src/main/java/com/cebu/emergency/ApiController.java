@@ -345,6 +345,21 @@ class ApiController {
         return responderView(responder);
     }
 
+    @PatchMapping("/responder/location")
+    @Transactional
+    Map<String, Object> responderLocation(HttpServletRequest request, @RequestBody LocationRequest body) {
+        Responder responder = requireApprovedResponder(request);
+        if (body.latitude() == null || body.longitude() == null)
+            throw badRequest("Latitude and longitude are required.");
+        validateCoordinates(body.latitude(), body.longitude());
+        responder.latitude = body.latitude();
+        responder.longitude = body.longitude();
+        return responderView(responder);
+    }
+
+    record LocationRequest(Double latitude, Double longitude) {
+    }
+
     @GetMapping("/responder/incidents")
     @Transactional(readOnly = true)
     List<Map<String, Object>> responderIncidents(HttpServletRequest request) {
@@ -679,6 +694,8 @@ class ApiController {
         view.put("unitType", responder.unitType);
         view.put("unitName", responder.unitName);
         view.put("baseStation", responder.baseStation);
+        view.put("latitude", responder.latitude);
+        view.put("longitude", responder.longitude);
         view.put("approvalStatus", responder.approvalStatus);
         view.put("rejectionReason", responder.rejectionReason);
         view.put("availability", responder.availability);

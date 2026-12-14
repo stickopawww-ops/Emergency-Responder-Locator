@@ -2,7 +2,7 @@
 html{height:100%;background:#e5e5e5!important;margin:0!important;padding:0!important;overflow:hidden!important}
 body{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:412px!important;height:100vh!important;height:100dvh!important;min-height:0!important;margin:0 auto!important;padding:0!important;overflow-x:hidden!important;overflow-y:auto!important;background:#f7f3ff!important;font-family:Arial,Helvetica,sans-serif!important}
 body>.phone,body>.container,body>.app-container,body>.mobile-frame,body>.responders-frame,body>.log-frame{box-sizing:border-box!important;width:100%!important;max-width:none!important;height:100%!important;min-height:0!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#f7f3ff!important;overflow-y:auto!important}
-.bottom-nav,.nav{display:none!important}
+.bottom-nav,.nav,.bottom-navigation{display:none!important}
 body.has-nav{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
 .app-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:412px;height:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box;display:flex;background:#fff;border-top:1px solid #d9d4e2;z-index:50}
 .app-nav a{flex:1;display:flex;align-items:center;justify-content:center;font:600 13px Arial,sans-serif;color:#64616e;text-decoration:none;border-top:3px solid transparent}
@@ -19,3 +19,5 @@ body.is-admin .badge{margin-right:6px}
 body.is-admin #unitList>p{background:#fff;border:1px solid #d9d4e2;border-radius:14px;padding:14px;margin:0 0 12px}
 .help-box p{box-sizing:border-box!important;max-width:100%!important;width:auto!important;white-space:normal!important;overflow-wrap:anywhere}
 .help-box{width:auto!important;left:26px!important;right:26px!important}
+
+body.has-sos>.phone,body.has-sos>.app-container,body.has-sos>.mobile-frame,body.has-sos>.responders-frame,body.has-sos>.log-frame{padding-bottom:64px!important}

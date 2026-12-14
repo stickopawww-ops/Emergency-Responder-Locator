@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Profile · Cebu Admin</title>
+  <title>Profile · Responder</title>
   <link rel="stylesheet" href="profile.css">
 <link rel="stylesheet" href="../../app-shell.css">
 </head>
 <body>
   <div class="phone">
     <main>
-      <div class="unit">Ambulance 1 · Juan Dela Cruz</div>
+      <div class="unit"></div>
       <div class="head"><h1>Profile</h1></div>
       <div class="table">
         <div><span>Name</span><span id="profileName"></span></div>
@@ -19,6 +19,7 @@
         <div><span>Mobile</span><span id="profilePhone"></span></div>
         <div><span>Account</span><span class="badge done" id="profileApproval"></span></div>
       </div>
+      <button class="btn" id="setStation" type="button">Set station location here</button>
       <button class="btn" id="contact">Contact admin</button>
       <button class="btn logout-btn" id="logout" type="button">Log out</button>
     </main>
@@ -31,6 +32,20 @@
   <script src="../../api-client.js"></script>
   <script src="../../responder-app.js"></script>
   <script src="profile.js"></script>
+<script>
+document.getElementById("setStation").addEventListener("click", (event) => {
+  const button = event.currentTarget;
+  if (!navigator.geolocation) { button.textContent = "Location is not supported"; return; }
+  button.textContent = "Getting GPS...";
+  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    try {
+      await EmergencyApi.request("/api/responder/location", { method: "PATCH",
+        body: { latitude: coords.latitude, longitude: coords.longitude } });
+      button.textContent = "Station location saved";
+    } catch (error) { button.textContent = error.message; }
+  }, () => { button.textContent = "Allow location, then tap again"; }, { enableHighAccuracy: true });
+});
+</script>
 <script src="../../app-shell.js"></script>
 </body>
 </html>

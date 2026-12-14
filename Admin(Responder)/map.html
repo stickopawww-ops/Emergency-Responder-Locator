@@ -3,25 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Live Map - Cebu City Dispatch</title>
+<title>Live Map - Emergency Dispatch</title>
 <link rel="stylesheet" href="map.css">
 <link rel="stylesheet" href="../app-shell.css">
+<link rel="stylesheet" href="../Admin/admin.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 </head>
 <body>
 <div class="phone">
   <!-- Header Section -->
   <div class="top">
     <div>
-      <p class="app-name">Cebu City Dispatch</p>
+      <p class="app-name">Emergency Dispatch</p>
       <h1>Live Map</h1>
     </div>
-    <a class="avatar" href="../Admin/admin-profile/profile.html" aria-label="Open admin profile">RV</a>
+    <a class="avatar" href="../Admin/admin-profile/profile.html" aria-label="Open admin profile"></a>
   </div>
 
   <!-- Map Title -->
-  <p class="subtitle">Approved units and base stations</p>
+  <p class="subtitle">Red: open incidents. Green: available. Orange: busy.</p>
 
   <!-- Schematic Map Container -->
+  <div id="adminMap" style="height:320px;border-radius:14px;margin:0 0 12px;z-index:0"></div>
   <div id="unitList" aria-live="polite">Loading units...</div>
   <div class="bottom-nav">
     <a href="../Admin/live.html">Live</a>
@@ -31,6 +34,7 @@
   </div>
 </div>
 <script src="../api-client.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="map.js"></script>
 <script src="../app-shell.js"></script>
 </body>
